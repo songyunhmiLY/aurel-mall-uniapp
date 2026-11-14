@@ -40,3 +40,19 @@ API 根地址默认 `http://localhost:3000/api/v1`，可在 `.env` 里改 `VITE_
 - 预览用户没有支付密码、KYC、微信身份，微信支付在商户资料未配置时走沙箱成功。
 - 邀请码在创业专区订单支付成功（入座）后发放；预览身份同样遵循这条规则。
 - 生产环境（`NODE_ENV=production`）部署时不要打开 `ALLOW_PREVIEW_AUTH`。
+
+## 5. 运行模式与登录方式（env 控制）
+
+登录方式的切换由三层 env / 构建差别共同决定，正式环境不可能走错：
+
+| 层 | 变量 / 差别 | 正式环境 | 测试环境 |
+| --- | --- | --- | --- |
+| 构建目标 | uni-app 编译目标 | `build:mp-weixin` → 微信登录 | `dev:h5` / `build:h5` → 预览登录入口 |
+| 后端开关 | `ALLOW_PREVIEW_AUTH` | 必须 false（预览登录一律 403） | true 才能用预览身份 |
+| 站点口令 | `VITE_DEMO_LOGIN_PASSWORD_SHA256` | 不配置 | 可选：给 H5 预览页加一道口令闸 |
+
+- 小程序端代码里 `isMpWeixin` 为真时根本不走预览登录，只走 `wx.login`。
+- H5 预览登录不是正式登录通道，也不走微信 OAuth；后端开关一关即全部拒绝。
+- 时间仿真台（管理端 `/simulation` 直链）同理：后端 `SIMULATION_ENABLED` 默认
+  false 且生产环境设 true 会拒绝启动；前端路由只在 dev 构建且
+  `VITE_SIMULATION_ENABLED=true` 时注册，正式构建访问该链接得到「页面不存在」。
