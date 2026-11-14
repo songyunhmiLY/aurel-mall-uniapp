@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { onShow } from '@dcloudio/uni-app'
-import { fetchCart } from '@/api/cart'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import LockPanel from '@/components/common/LockPanel.vue'
 import QtyStepper from '@/components/common/QtyStepper.vue'
@@ -12,14 +10,6 @@ import { usePreviewStore } from '@/stores/preview'
 
 const preview = usePreviewStore()
 const cart = useCartStore()
-
-onShow(() => {
-  fetchCart()
-    .then((data) => {
-      if (Array.isArray(data.items) && data.items.length) cart.replace(data.items)
-    })
-    .catch(() => undefined)
-})
 
 function checkout() {
   if (!cart.selected.length) return

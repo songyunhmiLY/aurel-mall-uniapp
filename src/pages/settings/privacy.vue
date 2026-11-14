@@ -1,7 +1,7 @@
 <template>
   <AppFrame title="隐私政策">
     <view class="pad legal">
-      <view class="legal-lead">本文为演示占位说明，正式上线文本以平台届时公布的版本为准。</view>
+      <view class="legal-lead">版本 1.0 · 2026 年 11 月。本政策说明我们如何处理你的个人信息。</view>
       <view class="legal-h">1. 信息收集</view>
       <view class="legal-p">为提供注册登录、下单履约与客户服务，我们可能收集你主动填写的账号、收货与收款等信息，以及为完成交易所必要的订单记录。</view>
       <view class="legal-h">2. 信息使用</view>

@@ -1,7 +1,7 @@
 <template>
   <AppFrame title="用户协议">
     <view class="pad legal">
-      <view class="legal-lead">本文为演示占位说明，正式上线文本以平台届时公布的版本为准。</view>
+      <view class="legal-lead">版本 1.0 · 2026 年 11 月。继续使用即表示接受本版本。</view>
       <view class="legal-h">1. 服务说明</view>
       <view class="legal-p">奥瑞尔向注册用户提供商城浏览、下单与账户管理等服务。使用本服务即表示你已阅读并同意本说明。</view>
       <view class="legal-h">2. 账户</view>

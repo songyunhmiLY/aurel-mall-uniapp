@@ -1,9 +1,27 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { CartLine } from '@/types/cart'
 
-function seed(): CartLine[] {
-  return []
+/**
+ * 购物车只存在本机，不请求后端。
+ * 服务端没有购物车接口，跨端（小程序/H5）不会同步；下单时会用这里的内容重新组单。
+ */
+const STORAGE_KEY = 'aurel.cart.v1'
+
+function load(): CartLine[] {
+  try {
+    const raw = uni.getStorageSync(STORAGE_KEY)
+    if (!Array.isArray(raw)) return []
+    return raw.flatMap((item) => (isCartLine(item) ? [item] : []))
+  } catch {
+    return []
+  }
+}
+
+function isCartLine(value: unknown): value is CartLine {
+  if (typeof value !== 'object' || value === null) return false
+  const record = value as Record<string, unknown>
+  return typeof record.id === 'string' && typeof record.name === 'string'
 }
 
 function linePrice(item: CartLine): number {
@@ -13,7 +31,19 @@ function linePrice(item: CartLine): number {
 }
 
 export const useCartStore = defineStore('cart', () => {
-  const items = ref<CartLine[]>(seed())
+  const items = ref<CartLine[]>(load())
+
+  watch(
+    items,
+    (next) => {
+      try {
+        uni.setStorageSync(STORAGE_KEY, next)
+      } catch {
+        // 存储写满或被禁用时忽略，购物车退化成仅本次会话有效。
+      }
+    },
+    { deep: true },
+  )
 
   const count = computed(() => items.value.reduce((sum, item) => sum + item.quantity, 0))
   const selected = computed(() => items.value.filter((item) => item.checked !== false))
