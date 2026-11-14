@@ -1,13 +1,27 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { yuanFen } from '@/demo/format'
+import type { TeamMarket } from '@/types/team'
 
-defineProps<{
+const props = defineProps<{
   name: string
   initial: string
   membership: string
+  markets: TeamMarket[] | null
   marketCount: number | null
   totalPerformanceFen: string | null
 }>()
+
+/** 市场明细里的月度与近 7 日合计。明细不全时只按明细汇总，不猜总数。 */
+const monthTotalFen = computed(() =>
+  (props.markets ?? []).reduce((sum, market) => sum + BigInt(market.monthPerformanceFen), 0n),
+)
+const recent7TotalFen = computed(() =>
+  (props.markets ?? []).reduce(
+    (sum, market) => sum + BigInt(market.recent7DaysPerformanceFen),
+    0n,
+  ),
+)
 </script>
 
 <template>
@@ -24,6 +38,16 @@ defineProps<{
         <text class="ts-num">{{
           totalPerformanceFen === null ? '—' : yuanFen(totalPerformanceFen)
         }}</text>
+      </view>
+    </view>
+    <view v-if="markets && markets.length" class="team-stats team-stats--sub">
+      <view>
+        <text class="ts-lab">本月合计</text>
+        <text class="ts-num">{{ yuanFen(monthTotalFen.toString()) }}</text>
+      </view>
+      <view>
+        <text class="ts-lab">近 7 日合计</text>
+        <text class="ts-num">{{ yuanFen(recent7TotalFen.toString()) }}</text>
       </view>
     </view>
   </view>

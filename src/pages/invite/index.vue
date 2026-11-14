@@ -3,6 +3,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { refreshSignedInUser } from '@/auth/preview-entry'
 import AppFrame from '@/components/chrome/AppFrame.vue'
+import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import LockPanel from '@/components/common/LockPanel.vue'
 import InviteQr from '@/components/visual/InviteQr.vue'
 import { copyText } from '@/demo/format'
@@ -15,6 +16,12 @@ const user = useUserStore()
 const refreshing = ref(false)
 const shareCode = computed(() =>
   user.inviteCode && isInviteCode(user.inviteCode) ? user.inviteCode : '',
+)
+/** 只陈述事实的中性文案，不做推广话术。 */
+const inviteText = computed(() =>
+  shareCode.value
+    ? `我的邀请码：${shareCode.value}。在「奥瑞尔」填写该邀请码可关联邀请关系。`
+    : '',
 )
 
 onShow(() => {
@@ -29,12 +36,16 @@ function save() {
   if (!shareCode.value) return
   saveInvitePoster(user.nickname || '会员', shareCode.value)
 }
+
+function copyText2() {
+  if (inviteText.value) void copyText(inviteText.value)
+}
 </script>
 
 <template>
   <AppFrame title="邀请好友">
-    <view v-if="refreshing && !shareCode" class="empty">
-      <view class="empty__title">正在读取邀请码</view>
+    <view v-if="refreshing && !shareCode" class="pad skeleton-stack">
+      <SkeletonCard variant="metrics" />
     </view>
     <LockPanel
       v-else-if="!shareCode"
@@ -72,7 +83,33 @@ function save() {
           <view class="poster-copy hit" @click="copyText(shareCode)">复制邀请码</view>
         </view>
       </view>
-      <view class="btn btn-primary btn-block mt-16 hit" @click="save">保存图片</view>
+      <view class="invite-actions">
+        <view class="btn btn-primary btn-block hit" @click="save">保存图片</view>
+        <view class="btn btn-block hit" @click="copyText2">复制邀请文字</view>
+      </view>
+      <view class="invite-note">
+        邀请码只用于关联邀请关系：下级在创业专区支付成功并入座后，订单才会计入你的市场业绩。
+      </view>
     </view>
   </AppFrame>
 </template>
+
+<style scoped>
+.invite-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.invite-note {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+</style>
