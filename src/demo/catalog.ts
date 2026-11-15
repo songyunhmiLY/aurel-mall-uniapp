@@ -172,29 +172,10 @@ export const demoOrders: DemoOrder[] = [
     payable: 588,
     items: [{ name: '便携心率监测腕带', qty: 1, price: 588 }],
   },
-  {
-    id: 'M20261028-1102',
-    typeName: '会员商城',
-    status: 'refunding',
-    statusName: '退款中',
-    createdAt: '2026-10-28 11:02',
-    payable: 141,
-    items: [{ name: '活性益生菌冻干粉', qty: 1, price: 129 }],
-  },
-  {
-    id: 'M20261015-07',
-    typeName: '会员商城',
-    status: 'refunded',
-    statusName: '已退款',
-    createdAt: '2026-10-15 16:44',
-    payable: 181,
-    items: [{ name: '指夹式血氧监测仪', qty: 1, price: 169 }],
-  },
 ]
 
 export function orderCount(kind: string): number {
   return demoOrders.filter((order) => {
-    if (kind === 'refund') return order.status === 'refunding' || order.status === 'refunded'
     return order.status === kind
   }).length
 }

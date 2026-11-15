@@ -6,7 +6,6 @@ import { asRecord, readString } from './record'
  * 只列出当前可以交给 wx.requestSubscribeMessage 的模板。登录即可，不看是否会员。
  */
 export const SUBSCRIBE_EVENTS = [
-  'refund_result',
   'lucky_return_credited',
   'withdrawal_outcome',
   'wallet_credit_withdrawable',

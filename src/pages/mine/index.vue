@@ -38,7 +38,6 @@ const apps = computed(() => {
     { url: routes.service, label: '联系客服', icon: 'service' },
     { url: routes.addresses, label: '地址管理', icon: 'pin' },
     { url: routes.paymentAccount, label: '收款设置', icon: 'bank' },
-    { url: routes.refunds, label: '退款记录', icon: 'refund' },
     { url: routes.notices, label: '系统通知', icon: 'bell' },
     { url: routes.feedback, label: '我要反馈', icon: 'edit' },
   ]
