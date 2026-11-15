@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { apiErrorMessage } from '@/api/http'
 import { cancelOrder, fetchOrder, payOrder, timeoutOrder } from '@/api/order'
 import { sandboxFail, sandboxSucceed } from '@/api/payment'
@@ -24,6 +24,40 @@ const pending = ref(false)
 const errorText = ref('')
 const wechat = ref<WechatPrepay | null>(null)
 const notice = ref('')
+const remainText = ref('')
+const expired = ref(false)
+let ticker: ReturnType<typeof setInterval> | null = null
+
+/** 剩余支付时间。截止时刻由后端按 ORDER_PAYMENT_TIMEOUT_MINUTES 给出，前端不再各自写死时长。 */
+function tick(): void {
+  const deadline = props.order.payDeadline ? Date.parse(props.order.payDeadline) : Number.NaN
+  if (props.order.status !== 'pending_payment' || Number.isNaN(deadline)) {
+    remainText.value = ''
+    expired.value = false
+    return
+  }
+  const leftMs = deadline - Date.now()
+  expired.value = leftMs <= 0
+  if (leftMs <= 0) {
+    remainText.value = '订单已超时，稍后会自动关闭，请重新下单'
+    return
+  }
+  const seconds = Math.floor(leftMs / 1000)
+  const mm = String(Math.floor(seconds / 60)).padStart(2, '0')
+  const ss = String(seconds % 60).padStart(2, '0')
+  remainText.value = `剩余 ${mm}:${ss}，超时后订单自动关闭`
+}
+
+onMounted(() => {
+  tick()
+  ticker = setInterval(tick, 1000)
+})
+
+onUnmounted(() => {
+  if (ticker) {
+    clearInterval(ticker)
+  }
+})
 
 watch(
   () => props.order.status,
@@ -32,6 +66,7 @@ watch(
       wechat.value = null
       notice.value = ''
     }
+    tick()
   },
 )
 
@@ -141,8 +176,10 @@ function onCancel() {
 }
 
 function onTimeout() {
-  confirmClose('超时关闭', '本阶段不会按时间自动关闭。确定现在关闭这笔待付款订单？', () =>
-    timeoutOrder(props.order.id),
+  confirmClose(
+    '关闭订单',
+    '未支付的订单会按超时时间自动关闭。现在关闭会立即释放已冻结的金额，确定关闭？',
+    () => timeoutOrder(props.order.id),
   )
 }
 
@@ -188,12 +225,13 @@ function confirmClose(title: string, content: string, run: () => Promise<OrderVi
         <view class="btn btn-ghost btn-block hit" @click="onSandbox('fail')">模拟支付失败</view>
       </view>
     </view>
+    <text v-if="remainText" class="hint mt-8">{{ remainText }}</text>
     <view v-if="order.status === 'pending_payment'" class="pay-actions mt-12">
-      <view class="btn btn-primary btn-block hit" @click="onPay">{{
+      <view v-if="!expired" class="btn btn-primary btn-block hit" @click="onPay">{{
         pending ? '处理中' : '支付'
       }}</view>
       <view class="btn btn-ghost btn-block hit" @click="onCancel">取消订单</view>
-      <view class="btn btn-ghost btn-block hit" @click="onTimeout">超时关闭</view>
+      <view class="btn btn-ghost btn-block hit" @click="onTimeout">立即关闭</view>
     </view>
   </view>
 </template>

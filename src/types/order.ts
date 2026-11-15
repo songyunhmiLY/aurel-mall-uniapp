@@ -46,6 +46,8 @@ export interface OrderView {
   trackingNumber: string | null
   items: OrderItem[]
   placedAt: string
+  /** 待支付订单的自动关闭时刻。null 表示不限时或订单已不在待支付。 */
+  payDeadline: string | null
   paidAt: string | null
   shippedAt: string | null
   closedAt: string | null
