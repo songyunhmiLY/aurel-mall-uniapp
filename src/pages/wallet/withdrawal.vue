@@ -100,12 +100,6 @@ async function load() {
             <text class="v">{{ yuanFen(item.settlement.amountFen) }}</text>
           </view>
           <view class="kv">
-            <text class="k">手续费</text>
-            <text class="v">{{
-              item.settlement.feeFen === null ? '—' : yuanFen(item.settlement.feeFen)
-            }}</text>
-          </view>
-          <view class="kv">
             <text class="k">打款金额</text>
             <text class="v">{{
               item.settlement.payoutFen === null ? '—' : yuanFen(item.settlement.payoutFen)

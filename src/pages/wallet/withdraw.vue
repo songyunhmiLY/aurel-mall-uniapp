@@ -140,8 +140,8 @@ async function submit() {
         <template v-else>
           <view v-if="errorText" class="notice mb-12">{{ errorText }}</view>
           <text class="hint mb-12">
-            提交后由工作人员审核，系统不会自动打款。手续费在打款时确定，申请时不会锁定。最低 100
-            元。
+            提交后由工作人员审核，系统不会自动打款。平台不收取提现手续费，按申请金额全额打款；银行若另行扣费，由银行向用户收取。最低
+            100 元。
           </text>
           <view class="field">
             <text class="field__label">提现金额（元）</text>

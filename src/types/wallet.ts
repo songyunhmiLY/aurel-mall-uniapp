@@ -73,6 +73,7 @@ export type WithdrawalStatus = 'pending' | 'rejected' | 'paid'
 export interface WithdrawalSettlement {
   outcome: WithdrawalStatus
   amountFen: string
+  /** 历史字段。平台不收手续费，新记录恒为 null。 */
   feeFen: string | null
   payoutFen: string | null
   adminId: string
