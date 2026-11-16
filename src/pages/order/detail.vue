@@ -82,6 +82,12 @@ function shippingLine(current: OrderView): string {
           <text class="k">状态</text>
           <text class="v">{{ statusLabel(order.status) }}</text>
         </view>
+        <view v-if="order.settlementPending" class="kv">
+          <text class="k">提醒</text>
+          <text class="v" style="color: #b45309"
+            >！支付处理中，请勿重复支付；处理完成后订单自动恢复</text
+          >
+        </view>
         <view class="kv">
           <text class="k">下单时间</text>
           <text class="v">{{ formatInstant(order.placedAt) }}</text>

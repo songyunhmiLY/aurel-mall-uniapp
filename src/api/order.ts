@@ -129,6 +129,7 @@ export function readOrder(data: unknown): OrderView {
     items: record.items.map(readItem),
     placedAt: requireText(record.placedAt),
     payDeadline: requireNullableString(record.payDeadline),
+    settlementPending: record.settlementPending === true,
     paidAt: requireNullableString(record.paidAt),
     shippedAt: requireNullableString(record.shippedAt),
     closedAt: requireNullableString(record.closedAt),

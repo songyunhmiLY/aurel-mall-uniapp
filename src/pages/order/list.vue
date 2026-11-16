@@ -91,7 +91,10 @@ async function load(nextPage: number, append: boolean) {
     >
       <view class="oc-head">
         <text>{{ zoneLabel(item.zone) }} · {{ item.orderNo }}</text>
-        <text class="fw-6">{{ statusLabel(item.status) }}</text>
+        <text class="fw-6"
+          >{{ statusLabel(item.status)
+          }}<text v-if="item.settlementPending" style="color: #b45309"> ！</text></text
+        >
       </view>
       <view class="oc-items">
         <view v-for="goods in item.items" :key="goods.id" class="row-between">

@@ -48,6 +48,8 @@ export interface OrderView {
   placedAt: string
   /** 待支付订单的自动关闭时刻。null 表示不限时或订单已不在待支付。 */
   payDeadline: string | null
+  /** 微信已支付但结算未完成，界面据此显示黄色「！」提醒。管理端处理完成后自动消失。 */
+  settlementPending: boolean
   paidAt: string | null
   shippedAt: string | null
   closedAt: string | null
