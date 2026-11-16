@@ -133,9 +133,7 @@ function buyNow() {
         >
         <text v-if="product.subtitle" class="detail-desc">{{ product.subtitle }}</text>
         <text v-if="product.body" class="detail-desc">{{ product.body }}</text>
-        <text class="muted t-13 mt-8"
-          >运费 {{ yuanFen(product.freightFen) }} · 库存 {{ product.stockQuantity }}</text
-        >
+        <text class="muted t-13 mt-8">运费 {{ yuanFen(product.freightFen) }}</text>
         <view class="card card-pad mt-16 row-between">
           <text class="t-14">购买数量</text>
           <QtyStepper :qty="qty" @change="change" />
