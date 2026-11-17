@@ -27,6 +27,8 @@ uni-app,
   --warn-dim: #f4ebe0;
   --danger: #8e4336;
   --danger-dim: #f6e8e5;
+  /* 未读红点。比 danger 亮一档，深色导航栏上也看得清。 */
+  --alert: #d9503f;
   --shadow: 0 8px 24px rgba(18, 24, 32, 0.06);
   --radius: 14px;
   /* 圆角与间距尺度。页面布局一律用这些变量，不再散落写死。 */

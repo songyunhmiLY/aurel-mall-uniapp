@@ -172,6 +172,18 @@
   justify-content: center;
 }
 
+/* 未读红点：纯圆点，不显示数字。 */
+.nav-dot {
+  position: absolute;
+  top: 8px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 2px rgba(22, 26, 31, 0.55);
+}
+
 .tabbar {
   height: 64px;
   flex-shrink: 0;

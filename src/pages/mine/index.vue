@@ -8,6 +8,7 @@ import MineIcon from '@/components/mine/MineIcon.vue'
 import CodeMark from '@/components/visual/CodeMark.vue'
 import { copyText, formatFen } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
+import { useMessageStore } from '@/stores/messages'
 import { usePreviewStore } from '@/stores/preview'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
@@ -16,6 +17,7 @@ import type { OrderStatus } from '@/types/order'
 const preview = usePreviewStore()
 const user = useUserStore()
 const wallets = useWalletStore()
+const messages = useMessageStore()
 const counts = ref<Record<OrderStatus, number>>({
   pending_payment: 0,
   paid: 0,
@@ -52,6 +54,7 @@ function availableText(key: 'points' | 'withdrawable' | 'consumption'): string {
 onShow(() => {
   if (!user.token) return
   void wallets.load()
+  void messages.refresh()
   void fetchOrderPage(1, 100)
     .then((page) => {
       const next = { pending_payment: 0, paid: 0, shipped: 0, closed: 0 }
@@ -163,6 +166,7 @@ function openOrders(status: string) {
           >
             <view class="ag-ico">
               <MineIcon :name="item.icon" />
+              <text v-if="item.url === routes.notices && messages.unread > 0" class="ag-dot" />
             </view>
             <text>{{ item.label }}</text>
           </view>

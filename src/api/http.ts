@@ -75,13 +75,9 @@ export function isAccountBlockedError(error: unknown): boolean {
   return error instanceof ApiError && /停用|禁用/.test(error.message)
 }
 
-/** 会员商城对非会员的 403。预览登录关闭时的「已忽略」不是这个错误。 */
-export function isMembershipError(error: unknown): boolean {
-  return error instanceof ApiError && error.message.includes('非会员不能浏览会员商城')
-}
-
+/** 会员商城下单对非会员的 403。 */
 export function isMallPurchaseError(error: unknown): boolean {
-  return error instanceof ApiError && error.message.includes('非会员不能购买会员商城')
+  return error instanceof ApiError && error.message.includes('该产品只有会员才能下单')
 }
 
 export function isMissingInviterError(error: unknown): boolean {

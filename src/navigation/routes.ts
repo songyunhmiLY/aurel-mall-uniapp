@@ -55,7 +55,8 @@ export function withQuery(path: string, query: Record<string, string>): string {
 export function openPage(url: string): void {
   const path = url.split('?')[0] ?? url
   if (tabPaths.includes(path)) {
-    uni.reLaunch({ url: path })
+    // 自定义 TabBar 不是原生 tabBar，reLaunch 可以保留 query（例如商城的搜索聚焦）。
+    uni.reLaunch({ url })
     return
   }
   uni.navigateTo({ url })

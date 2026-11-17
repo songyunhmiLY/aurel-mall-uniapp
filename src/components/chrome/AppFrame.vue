@@ -14,6 +14,7 @@ const props = withDefaults(
     back?: boolean
     ink?: boolean
     showCart?: boolean
+    bell?: boolean
     guestOk?: boolean
   }>(),
   {
@@ -21,6 +22,7 @@ const props = withDefaults(
     back: undefined,
     ink: false,
     showCart: false,
+    bell: false,
     guestOk: false,
   },
 )
@@ -39,7 +41,7 @@ function goLogin() {
     <!-- #ifdef H5 -->
     <StatusBar />
     <!-- #endif -->
-    <NavBar :title="title" :back="showBack" :show-cart="showCart" />
+    <NavBar :title="title" :back="showBack" :show-cart="showCart" :show-bell="bell" />
     <view class="frame__body">
       <view v-if="locked && preview.entering" class="empty">
         <view class="empty__title">正在进入预览</view>

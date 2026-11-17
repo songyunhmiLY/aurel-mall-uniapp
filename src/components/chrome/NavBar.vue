@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { openPage, routes } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
+import { useMessageStore } from '@/stores/messages'
 
-defineProps<{ title: string; back: boolean; showCart: boolean }>()
+defineProps<{ title: string; back: boolean; showCart: boolean; showBell: boolean }>()
 
 const cart = useCartStore()
+const messages = useMessageStore()
 
 function goBack() {
   const pages = getCurrentPages()
@@ -17,6 +19,10 @@ function goBack() {
 
 function goCart() {
   openPage(routes.cart)
+}
+
+function goNotices() {
+  openPage(routes.notices)
 }
 </script>
 
@@ -31,6 +37,18 @@ function goCart() {
     </view>
     <view class="nav-bar__title">{{ title }}</view>
     <view class="nav-bar__side nav-bar__side--right">
+      <view v-if="showBell" class="nav-bar__icon hit" @click="goNotices">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M12 4a5 5 0 00-5 5v3.6L5.4 16h13.2L17 12.6V9a5 5 0 00-5-5z"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path d="M10 19a2 2 0 004 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+        </svg>
+        <text v-if="messages.unread > 0" class="nav-dot" />
+      </view>
       <view v-if="showCart" class="nav-bar__icon hit" @click="goCart">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
           <path d="M6 7h15l-1.5 9h-12L6 7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />

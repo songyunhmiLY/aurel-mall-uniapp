@@ -5,9 +5,11 @@ import { getToken } from '@/auth/session'
 import { captureLaunchInviteCode } from '@/invite/code'
 import { needsInviteRegistration, registrationUrl } from '@/invite/registration'
 import { resetTo } from '@/navigation/routes'
+import { useMessageStore } from '@/stores/messages'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
+const messages = useMessageStore()
 
 function redirectUnregistered() {
   if (!needsInviteRegistration()) return
@@ -35,6 +37,8 @@ onLaunch(() => {
 
 onShow(() => {
   redirectUnregistered()
+  // 打开或切回小程序时刷新未读数，首页铃铛与「我的」入口据此点亮红点。
+  void messages.refresh()
 })
 
 watch(

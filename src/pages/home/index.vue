@@ -2,29 +2,35 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref, watch } from 'vue'
 import { fetchHomeArticles, fetchHomeBanners, fetchHomeTickers } from '@/api/home'
+import { fetchProducts } from '@/api/product'
 import { walletAccount } from '@/api/wallet'
 import { fetchCofounderPage } from '@/api/cofounder'
 import { fetchWelfareEntry } from '@/api/welfare'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import HomeBanner from '@/components/home/HomeBanner.vue'
 import HomeMarquee from '@/components/home/HomeMarquee.vue'
+import HomeShopFeed from '@/components/home/HomeShopFeed.vue'
 import KnowledgeList from '@/components/home/KnowledgeList.vue'
 import ZoneEntries from '@/components/home/ZoneEntries.vue'
 import { formatFen, greetingName } from '@/demo/format'
-import { openPage, routes } from '@/navigation/routes'
+import { openPage, routes, withQuery } from '@/navigation/routes'
 import { usePreviewStore } from '@/stores/preview'
+import { useMessageStore } from '@/stores/messages'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
 import type { HomeArticleSummary, HomeBanner as HomeBannerItem, HomeTicker } from '@/types/home'
 import type { CofounderEntry } from '@/types/cofounder'
+import type { ProductView } from '@/types/product'
 import type { WelfareEntry } from '@/types/welfare'
 
 const preview = usePreviewStore()
 const user = useUserStore()
 const wallets = useWalletStore()
+const messages = useMessageStore()
 const banners = ref<HomeBannerItem[]>([])
 const tickers = ref<HomeTicker[]>([])
 const articles = ref<HomeArticleSummary[]>([])
+const products = ref<ProductView[]>([])
 const articleTotal = ref(0)
 const articlePage = ref(1)
 const articlePageSize = ref(20)
@@ -41,14 +47,19 @@ function availableText(key: 'points' | 'withdrawable' | 'consumption'): string {
   if (!wallets.balances) return '—'
   return formatFen(walletAccount(wallets.balances, key).availableFen)
 }
-const sub = computed(() => (preview.isMember ? '欢迎回到奥瑞尔' : '完成创业专区购买后即可成为会员'))
+const sub = computed(() =>
+  preview.isMember ? '会员专区与创业专区，好物一起逛' : '创业专区商品注册用户即可下单',
+)
 
 function refreshSignedIn() {
   if (!user.token) {
     clearHomeContent()
+    messages.clear()
     return
   }
   void wallets.load()
+  void messages.refresh()
+  void loadProducts()
   void loadWelfareEntry()
   void loadCofounderEntry()
   void loadHomeContent()
@@ -59,6 +70,7 @@ function clearHomeContent() {
   banners.value = []
   tickers.value = []
   articles.value = []
+  products.value = []
   articleTotal.value = 0
   articlePage.value = 1
   articlePageSize.value = 20
@@ -68,6 +80,14 @@ function clearHomeContent() {
 async function loadHomeContent() {
   const seq = ++homeSeq
   await Promise.all([loadBanners(seq), loadTickers(seq), loadArticles(seq, 1, false)])
+}
+
+async function loadProducts() {
+  try {
+    products.value = await fetchProducts('all')
+  } catch {
+    // 商品流读取失败时保留上一次的结果；还没有读到过时该模块不展示。
+  }
 }
 
 async function loadBanners(seq: number) {
@@ -117,6 +137,10 @@ function uniqueArticles(items: HomeArticleSummary[]): HomeArticleSummary[] {
   })
 }
 
+function goMallSearch() {
+  openPage(withQuery(routes.mall, { focus: '1' }))
+}
+
 function loadMoreArticles() {
   if (!user.token || !hasMoreArticles.value || articlesLoading.value) return
   void loadArticles(homeSeq, articlePage.value + 1, true)
@@ -151,11 +175,23 @@ watch(
 </script>
 
 <template>
-  <AppFrame title="奥瑞尔" tab="home">
+  <AppFrame title="奥瑞尔" tab="home" bell>
     <view class="home-hero">
-      <text class="home-kicker">AUREL · 科技健康</text>
-      <text class="home-hello">{{ hello }}</text>
+      <view class="hh-top">
+        <view class="hh-top__main">
+          <text class="home-kicker">AUREL · 科技健康</text>
+          <text class="home-hello">{{ hello }}</text>
+        </view>
+        <text class="hh-tag" :class="{ 'is-member': preview.isMember }">{{
+          preview.isMember ? '会员' : '注册用户'
+        }}</text>
+      </view>
       <text class="home-sub">{{ sub }}</text>
+      <view class="home-search hit" @click="goMallSearch">
+        <text class="hs-ico">搜</text>
+        <text class="hs-ph">搜索商品，创业专区固定单价</text>
+        <text class="hs-go">搜索</text>
+      </view>
       <view class="asset-strip hit" @click="openPage(routes.wallet)">
         <view class="as-item">
           <text class="as-lab">积分</text>
@@ -170,15 +206,11 @@ watch(
           <text class="as-num">{{ availableText('consumption') }}</text>
         </view>
       </view>
-      <view v-if="!preview.isMember" class="mt-16">
-        <view class="btn btn-gold btn-block hit" @click="openPage(routes.shop)"
-          >前往创业专区，成为会员</view
-        >
-      </view>
     </view>
     <HomeBanner :items="banners" />
     <HomeMarquee :items="tickers" />
     <ZoneEntries :welfare-entry="welfareEntry" :cofounder-entry="cofounderEntry" />
+    <HomeShopFeed :products="products" />
     <KnowledgeList
       :items="articles"
       :has-more="hasMoreArticles"

@@ -8,7 +8,7 @@ uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序。H5 �
 - H5 预览：口令闸通过后 `POST /api/v1/auth/preview/login`，body 只有 `{ "subject" }`。`subject` 是 1–64 位字母、数字、点、下划线或中划线，可以是 `preview-member`、`preview-nonmember`，也可以是已有测试用户，例如 `wx.LuckyPanda000`。登录页和注册页保留这两个快捷按钮，也可以填写账号。模拟用户的预览口令是 `123456`，只在 H5 页面上核对：不对就提示「账号或密码不正确」，并且不请求接口。接口失败时展示接口返回的文案。密码不进入请求，也不入库。会员标识用返回的 `user.member`，不按 subject 名称推断。上次成功使用的 subject 会记在本地，刷新会话时继续用它。`ALLOW_PREVIEW_AUTH` 关闭时返回 403，文案含「已忽略」，页面展示该原因并保持未登录。这不是微信网页授权。
 - 实名：`GET` / `POST /api/v1/me/kyc`。提交 `{ "realName", "idNumber", "mobile" }`，读取 `realName`、`idNumber`、`mobile`、`verified`。
 - 地址：`GET` / `POST /api/v1/me/addresses`，`PUT` / `DELETE /api/v1/me/addresses/:id`。写入 `contactName`、`contactPhone`、`province`、`city`、`district`、`detail`、`isDefault`。设为默认是 `POST /api/v1/me/addresses/:id/default`。
-- 商品：登录后 `GET /api/v1/catalog/products?zone=startup|mall` 和 `GET /api/v1/catalog/products/:id`。使用 `priceFen`、`pvFen`、`freightFen`、`stockQuantity`、`subtitle`、`coverUrl`、`category`。金额是分，商城 `pvFen` 的 100 等于 1 PV，不是售价。非会员看会员商城得到 403「非会员不能浏览会员商城」；创业专区仍可浏览。未上架或不存在是 404。
+- 商品：登录后 `GET /api/v1/catalog/products?zone=startup|mall|all` 和 `GET /api/v1/catalog/products/:id`。使用 `priceFen`、`pvFen`、`freightFen`、`stockQuantity`、`subtitle`、`coverUrl`、`category`。金额是分，商城 `pvFen` 的 100 等于 1 PV，不是售价。`zone` 不传或传 `all` 时创业专区与会员商城混排返回，这是商城页的默认列表；注册用户都能浏览，非会员下单商城商品时才提示「该产品只有会员才能下单」。未上架或不存在是 404。
 - 邀请码：登录不传 `inviteCode`。登录后单独 `POST /api/v1/me/inviter`，body `{ "inviteCode": "000000" }`。成功 `data` 为 `{ inviteCode, inviterId }`。不会自动绑定根账户。没有邀请关系时，创业专区下单返回 400「缺少邀请关系」。会员的邀请二维码只编码本人的 6 位邀请码；非会员没有可分享的邀请码。H5 扫码地址带 `?inviteCode=`，小程序读页面查询或 `scene`。注册必须等这次绑定成功才算完成。
 - 钱包：`GET /api/v1/me/wallets`。`points`、`withdrawable`、`consumption` 各自有 `balanceFen`、`frozenFen`、`availableFen`，都是十进制字符串。流水是 `GET /api/v1/me/wallets/:walletType/ledger`。可提现分类是 `GET /api/v1/me/wallets/withdrawable/categories`，分类流水再加 `?displayName=`。分类名称用接口返回的 `displayName`，相同名称合成一项。三个账户之间不能互转。
 - 支付密码：`GET /api/v1/me/payment-password` 返回 `{ set }`。`POST /api/v1/me/payment-password` 的 body 是 `{ password }`，只负责首次设置，格式是 6 到 64 位且不含空格。只在确认消费划转时使用。
@@ -133,7 +133,9 @@ H5 资讯详情对应常见的 `#/article/:id`，在 uni-app 里是：
 
 底部 Tab：首页、商城、钱包、我的。创业专区从首页进入，不占 Tab。购物车从商城导航进入。
 
-首页有轮播图、滚动字幕、资讯和知识，以及创业专区、福利专场、联合创始人入口。问候区不展示「本月职位」或任何职位名称。
+商城把创业专区与会员商城放在同一个列表里：顶部是搜索和分类，下面是双列商品流，商品封面左上角用「创业专区」或「会员专享」角标区分。创业专区价格就是锁定单价（例如 ¥1000.00），带「成为会员」标签；商城商品带 PV。注册用户都能浏览和下单创业专区商品，非会员点会员商城商品时详情页底部显示「成为会员后购买」，点击提示「该产品只有会员才能下单」并给出去创业专区的入口。
+
+首页是电商货架结构：问候区带搜索条（点击进商城并聚焦搜索），下面是轮播图、滚动字幕、创业专区与福利专场/联合创始人入口，再往下是「创业专区」横滑和「全部好物」混排双列，最后是资讯和知识。问候区不展示「本月职位」或任何职位名称。
 
 已登录用户即可读取首页内容，不要求会员。列表为空时不显示占位图、占位字幕或占位文章。
 

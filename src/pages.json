@@ -6,7 +6,7 @@
     },
     {
       "path": "pages/mall/index",
-      "style": { "navigationBarTitleText": "会员商城", "navigationStyle": "custom" }
+      "style": { "navigationBarTitleText": "商城", "navigationStyle": "custom" }
     },
     {
       "path": "pages/wallet/index",
@@ -134,7 +134,11 @@
     },
     {
       "path": "pages/notices/index",
-      "style": { "navigationBarTitleText": "系统通知", "navigationStyle": "custom" }
+      "style": {
+        "navigationBarTitleText": "系统通知",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
     },
     {
       "path": "pages/feedback/index",

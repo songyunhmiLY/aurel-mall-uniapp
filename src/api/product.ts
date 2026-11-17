@@ -1,19 +1,20 @@
 import { ApiError, request } from './http'
 import { asRecord, readNumber, readString } from './record'
-import type { ProductView, ProductZone } from '@/types/product'
+import type { ProductView, ProductZone, ProductZoneFilter } from '@/types/product'
 
 const PAGE_SIZE = 100
 
 /**
- * GET /catalog/products?zone=startup|mall
+ * GET /catalog/products?zone=startup|mall|all
+ * 不传 zone 或传 all 时，创业专区与会员商城商品混排返回。
  * GET /catalog/products/:id
  * 列表 data 是 { items, total, page, pageSize }。金额字段是分。
  */
-export function fetchProducts(zone: ProductZone): Promise<ProductView[]> {
+export function fetchProducts(zone: ProductZoneFilter = 'all'): Promise<ProductView[]> {
   return collectProducts(zone)
 }
 
-export function fetchProduct(id: string, zone: ProductZone) {
+export function fetchProduct(id: string, zone: ProductZone = 'mall') {
   return request<unknown>({
     path: `/catalog/products/${encodeURIComponent(id)}`,
     withAuth: true,
@@ -28,7 +29,7 @@ export function fenToYuan(fen: number): number {
   return fen / 100
 }
 
-async function collectProducts(zone: ProductZone): Promise<ProductView[]> {
+async function collectProducts(zone: ProductZoneFilter): Promise<ProductView[]> {
   const products: ProductView[] = []
   let page = 1
   let total = 0
@@ -48,12 +49,13 @@ async function collectProducts(zone: ProductZone): Promise<ProductView[]> {
 
 export function readProductPage(
   data: unknown,
-  zone: ProductZone,
+  zone: ProductZoneFilter,
 ): { items: ProductView[]; total: number; page: number; pageSize: number } {
   const record = asRecord(data)
   if (!record || !Array.isArray(record.items)) throw new ApiError('商品响应无效')
+  const fallback = zone === 'all' ? null : zone
   const items = record.items
-    .map((item) => readProduct(item, zone))
+    .map((item) => readProduct(item, fallback))
     .filter((item): item is ProductView => item !== null)
   return {
     items,
@@ -63,7 +65,7 @@ export function readProductPage(
   }
 }
 
-export function readProduct(data: unknown, fallbackZone: ProductZone): ProductView | null {
+export function readProduct(data: unknown, fallbackZone: ProductZone | null): ProductView | null {
   const record = asRecord(data)
   if (!record) return null
   const id = readString(record.id)
@@ -88,8 +90,8 @@ export function readProduct(data: unknown, fallbackZone: ProductZone): ProductVi
   }
 }
 
-function readZone(value: unknown, fallback: ProductZone): ProductZone {
+function readZone(value: unknown, fallback: ProductZone | null): ProductZone {
   const text = readString(value)
   if (text === 'startup' || text === 'mall') return text
-  return fallback
+  return fallback ?? 'mall'
 }
