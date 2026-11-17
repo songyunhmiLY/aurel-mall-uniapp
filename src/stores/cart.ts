@@ -5,14 +5,21 @@ import type { CartLine } from '@/types/cart'
 /**
  * 购物车只存在本机，不请求后端。
  * 服务端没有购物车接口，跨端（小程序/H5）不会同步；下单时会用这里的内容重新组单。
+ * 本地保存带时效：超过有效期（7 天）自动清空，避免长期囤积过期商品。
  */
 const STORAGE_KEY = 'aurel.cart.v1'
+/** 购物车本地保存有效期（毫秒）：7 天。 */
+const EXPIRE_MS = 7 * 24 * 60 * 60 * 1000
 
 function load(): CartLine[] {
   try {
     const raw = uni.getStorageSync(STORAGE_KEY)
-    if (!Array.isArray(raw)) return []
-    return raw.flatMap((item) => (isCartLine(item) ? [item] : []))
+    if (typeof raw !== 'object' || raw === null) return []
+    const stored = raw as Record<string, unknown>
+    const savedAt = typeof stored.savedAt === 'number' ? stored.savedAt : 0
+    if (savedAt <= 0 || Date.now() - savedAt > EXPIRE_MS) return []
+    if (!Array.isArray(stored.items)) return []
+    return stored.items.flatMap((item) => (isCartLine(item) ? [item] : []))
   } catch {
     return []
   }
@@ -37,7 +44,7 @@ export const useCartStore = defineStore('cart', () => {
     items,
     (next) => {
       try {
-        uni.setStorageSync(STORAGE_KEY, next)
+        uni.setStorageSync(STORAGE_KEY, { savedAt: Date.now(), items: next })
       } catch {
         // 存储写满或被禁用时忽略，购物车退化成仅本次会话有效。
       }
