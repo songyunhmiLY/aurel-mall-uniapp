@@ -28,8 +28,10 @@ const startupCount = computed(() => products.value.filter((item) => item.zone ==
 
 const visible = computed(() => {
   const text = keyword.value.trim().toLowerCase()
+  const picked = category.value
   return products.value.filter((item) => {
-    if (category.value !== '全部' && item.categoryName !== category.value) return false
+    // 分类只筛会员商城商品。创业专区商品没有分类，选了分类也留在列表里。
+    if (picked !== '全部' && item.zone === 'mall' && item.categoryName !== picked) return false
     if (!text) return true
     return `${item.name} ${item.subtitle}`.toLowerCase().includes(text)
   })
@@ -95,9 +97,7 @@ function clearSearch() {
     <template v-else>
       <view class="mall-stat">
         <text class="mst-main">{{ visible.length }} 件好物</text>
-        <text v-if="startupCount" class="mst-sub"
-          >含创业专区 {{ startupCount }} 件 · 固定单价</text
-        >
+        <text v-if="startupCount" class="mst-sub">含创业专区 {{ startupCount }} 件 · 固定单价</text>
       </view>
       <view v-if="categories.length > 1" class="cats">
         <view

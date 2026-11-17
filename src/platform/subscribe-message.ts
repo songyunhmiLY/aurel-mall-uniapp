@@ -23,12 +23,26 @@ const WALLET_CREDIT_EVENTS = [
   'wallet_credit_consumption',
 ] as const satisfies readonly SubscribeEvent[]
 
+/** 已支付但还没发货时，订单详情里单独补一次发货通知授权。 */
+const ORDER_SHIPPED_EVENTS = ['order_shipped'] as const satisfies readonly SubscribeEvent[]
+
 let cache: SubscribeTemplate[] | null = null
 let flight: Promise<SubscribeTemplate[] | null> | null = null
 
+/**
+ * 支付时一并申请的模板：支付成功、发货通知，加上账户入账。
+ * 创业专区还有幸运返还。微信要求授权发生在用户点击里，所以只能在这个时点一起问。
+ */
 export function paymentSubscribeEvents(zone: OrderZone): SubscribeEvent[] {
-  if (zone === 'startup') return ['lucky_return_credited', ...WALLET_CREDIT_EVENTS]
-  return [...WALLET_CREDIT_EVENTS]
+  if (zone === 'startup') {
+    return ['order_paid', 'order_shipped', 'lucky_return_credited', ...WALLET_CREDIT_EVENTS]
+  }
+  return ['order_paid', 'order_shipped', ...WALLET_CREDIT_EVENTS]
+}
+
+/** 订单详情里点「订阅发货通知」时只申请发货模板。 */
+export function shippedSubscribeEvents(): SubscribeEvent[] {
+  return [...ORDER_SHIPPED_EVENTS]
 }
 
 /** 进入相关页时预先取模板，好让点击回调里能同步调起微信授权。 */

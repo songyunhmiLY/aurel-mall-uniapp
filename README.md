@@ -18,7 +18,7 @@ uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序。H5 �
 - 订单：`POST /api/v1/orders`，body `{ zone, addressId, items: [{ productId, quantity }] }`。列表 `GET /api/v1/orders?page=&pageSize=`，详情 `GET /api/v1/orders/:id`。金额字段是 JSON 数字，单位是分。状态是 `pending_payment`、`paid`、`shipped`、`closed`。
 - 支付：`POST /api/v1/orders/:id/pay`。来源顺序由服务端固定。账户够付时 `wechat` 为 `null` 且订单为 `paid`；否则 `wechat.amountFen` 是微信部分。H5 预览在商户证书未配置时用 `POST /api/v1/payments/wechat/sandbox/succeed|fail`，body `{ payNo }`。不实现微信网页授权。`POST /api/v1/orders/:id/cancel` 与 `POST /api/v1/orders/:id/timeout` 只用于仍待支付的订单，本阶段不自动关单。
 - 商城退款：只有会员商城里已支付或已发货的订单可以 `POST /api/v1/orders/:id/refunds`。创业专区不提供退款。列表和详情是 `GET /api/v1/me/refunds` 与 `GET /api/v1/me/refunds/:id`。申请时展示 `deductionHint`，不把运费自动算进减扣。审核后的金额字段以接口返回为准。已发放的奖励不在用户端回滚或展示。
-- 订阅消息：只在微信小程序里使用。已登录后 `GET /api/v1/notifications/subscribe-templates` 返回 `{ templates: [{ event, templateId, page }] }`。申请退款请求 `refund_result`，申请提现请求 `withdrawal_outcome`，创业专区支付成功请求幸运返还和三个钱包入账，会员商城支付成功只请求三个钱包入账。`wx.requestSubscribeMessage` 只用 `templateId`，一次最多 3 个。H5 不请求这个接口。列表为空、用户拒绝或授权失败都不改变退款、提现和支付的结果。
+- 订阅消息：只在微信小程序里使用。已登录后 `GET /api/v1/notifications/subscribe-templates` 返回 `{ templates: [{ event, templateId, page }] }`。申请退款请求 `refund_result`，申请提现请求 `withdrawal_outcome`，支付成功请求 `order_paid`、`order_shipped`（创业专区再加幸运返还），三种钱包入账一直一起请求。已支付还没发货时，订单详情有「订阅发货通知」按钮，只补一次 `order_shipped`。`wx.requestSubscribeMessage` 只用 `templateId`，一次最多 3 个。H5 不请求这个接口。列表为空、用户拒绝或授权失败都不改变退款、提现和支付的结果。
 - 创业团队：登录后 `GET /api/v1/me/team`。`marketCount` 是数字。`totalPerformanceFen` 与每个市场的 `monthPerformanceFen`、`recent7DaysPerformanceFen`、`todayPerformanceFen` 都是十进制字符串，单位分。市场只有 `name`，是该市场直接下级的称呼。没有市场时 `markets` 为空。
 - 福利专场：登录后首页入口读取 `GET /api/v1/me/welfare/entry` 的 `copy` 与 `imageUrl`。页面读取 `GET /api/v1/me/welfare`，报名是 `POST /api/v1/me/welfare/signups`。这两处 `data` 只使用 `eligible` 和 `signedUpToday`。不具备资格时展示「不具备资格」，「抢红包」不可点，也不发起报名。具备资格且当天未报名时，点击立即报名。当天已报名只反映这一状态，重复点击不会变成第二次报名。不展示轮次、上限、已领金额或剩余名额。自然日由接口决定。
 - 联合创始人：登录后 `GET /api/v1/me/cofounder`。首页卡片只用 `entry.copy` 和 `entry.imageUrls` 的第一张。介绍页用 `intro.title`、`intro.body`、`intro.imageUrls`，以及 `enrolled`、`button.available`、`button.reason`、`activationAmountFen`（十进制字符串，单位分）。已开通只显示「你已是联合创始人」，不再发起支付。未开通且 `button.available` 为 false 时，「成为联合创始人」不可点，并按 `reason` 说明（`cap_full`、`closed`、`amount_unset`、`not_member`、`already_enrolled`）。可开通时 `POST /api/v1/me/cofounder/activations`，`purpose` 为 `cofounder_activation`，`orderId` 为 null。小程序用返回的 JSAPI 字段调起微信支付；H5 预览在 `mode` 为 `sandbox` 时仍用 `POST /api/v1/payments/wechat/sandbox/succeed|fail`。不使用积分、提现或消费账户，也不实现微信网页授权。名额、来源和分红不在这个页面展示。登录响应不增加联合创始人字段。
@@ -133,7 +133,7 @@ H5 资讯详情对应常见的 `#/article/:id`，在 uni-app 里是：
 
 底部 Tab：首页、商城、钱包、我的。创业专区从首页进入，不占 Tab。购物车从商城导航进入。
 
-商城把创业专区与会员商城放在同一个列表里：顶部是搜索和分类，下面是双列商品流，商品封面左上角用「创业专区」或「会员专享」角标区分。创业专区价格就是锁定单价（例如 ¥1000.00），带「成为会员」标签；商城商品带 PV。注册用户都能浏览和下单创业专区商品，非会员点会员商城商品时详情页底部显示「成为会员后购买」，点击提示「该产品只有会员才能下单」并给出去创业专区的入口。
+商城把创业专区与会员商城放在同一个列表里：顶部是搜索和分类，下面是双列商品流，商品封面左上角用「创业专区」或「会员专享」角标区分。分类只筛会员商城商品，创业专区商品没有分类，选了分类也留在列表里；搜索则同时作用于两者。创业专区价格就是锁定单价（例如 ¥1000.00），带「成为会员」标签；商城商品带 PV。注册用户都能浏览和下单创业专区商品，非会员点会员商城商品时详情页底部显示「成为会员后购买」，点击提示「该产品只有会员才能下单」并给出去创业专区的入口。
 
 列表顺序、以及哪些商品出现在首页，都由管理端配置（`sort_order` 升序、勾选了「首页展示」的才进首页流），前端不再做截断。商城分页按 `pageSize` 一页拉到底，客户端的 `collectProducts` 会把后续页全部收齐后再渲染。
 

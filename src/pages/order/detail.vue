@@ -7,7 +7,12 @@ import AppFrame from '@/components/chrome/AppFrame.vue'
 import OrderPay from '@/components/order/OrderPay.vue'
 import { formatFen, formatInstant, yuanFen } from '@/demo/format'
 import { statusLabel, zoneLabel } from '@/orders/labels'
-import { prepareSubscribeTemplates } from '@/platform/subscribe-message'
+import { isMpWeixin } from '@/platform/mp-weixin'
+import {
+  prepareSubscribeTemplates,
+  requestSubscribeFor,
+  shippedSubscribeEvents,
+} from '@/platform/subscribe-message'
 import type { OrderView } from '@/types/order'
 
 const orderId = ref('')
@@ -57,6 +62,15 @@ function shippingLine(current: OrderView): string {
   return [shipping.province, shipping.city, shipping.district, shipping.detail]
     .filter(Boolean)
     .join(' ')
+}
+
+/** 已支付未发货时可以单独订阅一次发货通知。微信只允许在点击里授权。 */
+function onSubscribeShipped() {
+  if (!isMpWeixin) {
+    uni.showToast({ title: '仅微信小程序内可订阅', icon: 'none' })
+    return
+  }
+  void requestSubscribeFor(shippedSubscribeEvents())
 }
 </script>
 
@@ -113,6 +127,12 @@ function shippingLine(current: OrderView): string {
         <text v-if="order.courierName || order.trackingNumber" class="muted t-13 mt-8">
           {{ order.courierName || '快递' }} {{ order.trackingNumber || '' }}
         </text>
+      </view>
+
+      <view v-if="order.status === 'paid'" class="card card-pad mt-12">
+        <text class="fw-6">发货通知</text>
+        <text class="muted t-13 mt-8">微信只能在点击后授权一次，发货时会推送一条通知。</text>
+        <view class="btn btn-ghost btn-sm hit mt-8" @click="onSubscribeShipped">订阅发货通知</view>
       </view>
 
       <view class="card card-pad mt-12">
