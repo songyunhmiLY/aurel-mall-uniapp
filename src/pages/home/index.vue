@@ -84,7 +84,8 @@ async function loadHomeContent() {
 
 async function loadProducts() {
   try {
-    products.value = await fetchProducts('all')
+    // 首页只展示管理端勾选了「首页展示」的商品，顺序沿用商城配置的混排顺序。
+    products.value = await fetchProducts('all', { home: true })
   } catch {
     // 商品流读取失败时保留上一次的结果；还没有读到过时该模块不展示。
   }

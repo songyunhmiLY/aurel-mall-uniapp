@@ -12,6 +12,7 @@ import { formatFen, yuanFen } from '@/demo/format'
 import { openPage, routes, withId } from '@/navigation/routes'
 import { isOrderZone, zoneLabel } from '@/orders/labels'
 import { useCartStore } from '@/stores/cart'
+import { useCheckoutStore } from '@/stores/checkout'
 import type { OrderZone } from '@/types/order'
 
 interface DraftLine {
@@ -24,6 +25,7 @@ interface DraftLine {
 }
 
 const cart = useCartStore()
+const checkout = useCheckoutStore()
 const zone = ref<OrderZone>('startup')
 const lines = ref<DraftLine[]>([])
 const addresses = ref<Address[]>([])
@@ -33,6 +35,8 @@ const pending = ref(false)
 const errorText = ref('')
 const invitePrompt = ref(false)
 const fromCart = ref(false)
+/** 创业专区在专区页勾选多件后进来，商品清单来自临时选择。 */
+const fromSelection = ref(false)
 
 const goodsFen = computed(() =>
   lines.value.reduce((sum, line) => sum + line.unitPriceFen * line.quantity, 0),
@@ -46,6 +50,7 @@ onLoad((query) => {
   const requested = typeof query?.zone === 'string' ? query.zone : ''
   zone.value = isOrderZone(requested) ? requested : 'startup'
   fromCart.value = query?.source === 'cart'
+  fromSelection.value = query?.source === 'selection'
   void load(query)
 })
 
@@ -69,12 +74,14 @@ async function load(query?: Record<string, unknown>) {
 async function loadLines(query?: Record<string, unknown>): Promise<DraftLine[]> {
   const requested = fromCart.value
     ? cart.selected.map((item) => ({ productId: item.id, quantity: item.quantity }))
-    : [
-        {
-          productId: typeof query?.productId === 'string' ? query.productId : '',
-          quantity: Number(query?.quantity),
-        },
-      ]
+    : fromSelection.value
+      ? checkout.takeSelection(zone.value)
+      : [
+          {
+            productId: typeof query?.productId === 'string' ? query.productId : '',
+            quantity: Number(query?.quantity),
+          },
+        ]
   if (!requested.length || requested.some((item) => !item.productId)) {
     throw new Error('请选择商品')
   }

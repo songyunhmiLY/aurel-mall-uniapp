@@ -4,14 +4,23 @@ import type { ProductView, ProductZone, ProductZoneFilter } from '@/types/produc
 
 const PAGE_SIZE = 100
 
+/** 列表的可选条件。home 只取管理端勾选了「首页展示」的商品。 */
+export interface ProductListOptions {
+  home?: boolean
+}
+
 /**
- * GET /catalog/products?zone=startup|mall|all
- * 不传 zone 或传 all 时，创业专区与会员商城商品混排返回。
+ * GET /catalog/products?zone=startup|mall|all&home=1
+ * 不传 zone 或传 all 时，创业专区与会员商城商品混排返回，顺序由管理端配置。
  * GET /catalog/products/:id
  * 列表 data 是 { items, total, page, pageSize }。金额字段是分。
+ * 商城只有这一份列表，一次分页拉尽，不做滚动加载。
  */
-export function fetchProducts(zone: ProductZoneFilter = 'all'): Promise<ProductView[]> {
-  return collectProducts(zone)
+export function fetchProducts(
+  zone: ProductZoneFilter = 'all',
+  options: ProductListOptions = {},
+): Promise<ProductView[]> {
+  return collectProducts(zone, options)
 }
 
 export function fetchProduct(id: string, zone: ProductZone = 'mall') {
@@ -29,14 +38,22 @@ export function fenToYuan(fen: number): number {
   return fen / 100
 }
 
-async function collectProducts(zone: ProductZoneFilter): Promise<ProductView[]> {
+async function collectProducts(
+  zone: ProductZoneFilter,
+  options: ProductListOptions,
+): Promise<ProductView[]> {
   const products: ProductView[] = []
   let page = 1
   let total = 0
   do {
     const data = await request<unknown>({
       path: '/catalog/products',
-      data: { zone, page, pageSize: PAGE_SIZE },
+      data: {
+        zone,
+        page,
+        pageSize: PAGE_SIZE,
+        ...(options.home ? { home: '1' } : {}),
+      },
       withAuth: true,
     })
     const parsed = readProductPage(data, zone)

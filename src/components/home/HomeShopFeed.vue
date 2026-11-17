@@ -7,11 +7,12 @@ import type { ProductView } from '@/types/product'
 
 const props = defineProps<{ products: ProductView[] }>()
 
-/** 创业专区横滑最多 6 件，全部好物最多 12 件；完整列表在商城页。 */
-const startup = computed(() =>
-  props.products.filter((item) => item.zone === 'startup').slice(0, 6),
-)
-const feed = computed(() => props.products.slice(0, 12))
+/**
+ * 首页商品来自管理端勾选了「首页展示」的商品，不再截断。
+ * 创业专区单独横滑一段，全部好物按商城配置的混排顺序展示。
+ */
+const startup = computed(() => props.products.filter((item) => item.zone === 'startup'))
+const feed = computed(() => props.products)
 const unitPrice = computed(() => {
   const first = startup.value[0]
   return first ? money(first.priceFen / 100) : ''
@@ -37,26 +38,14 @@ function openMall() {
     </view>
     <scroll-view class="startup-rail" scroll-x :show-scrollbar="false">
       <view class="sr-track">
-        <view
-          v-for="item in startup"
-          :key="item.id"
-          class="sr-card hit"
-          @click="openProduct(item)"
-        >
+        <view v-for="item in startup" :key="item.id" class="sr-card hit" @click="openProduct(item)">
           <view class="sr-art">
-            <image
-              v-if="item.coverUrl"
-              class="prod-cover"
-              :src="item.coverUrl"
-              mode="aspectFill"
-            />
+            <image v-if="item.coverUrl" class="prod-cover" :src="item.coverUrl" mode="aspectFill" />
             <ProductArt v-else tone="olive" />
             <text class="zone-badge is-startup">创业专区</text>
           </view>
           <text class="sr-name">{{ item.name }}</text>
-          <text class="sr-price"
-            ><text class="yen">¥</text>{{ money(item.priceFen / 100) }}</text
-          >
+          <text class="sr-price"><text class="yen">¥</text>{{ money(item.priceFen / 100) }}</text>
         </view>
       </view>
     </scroll-view>
@@ -71,12 +60,7 @@ function openMall() {
       <text class="hb-more hit" @click="openMall">进商城 ›</text>
     </view>
     <view class="prod-grid prod-grid--home">
-      <view
-        v-for="item in feed"
-        :key="item.id"
-        class="prod-tile hit"
-        @click="openProduct(item)"
-      >
+      <view v-for="item in feed" :key="item.id" class="prod-tile hit" @click="openProduct(item)">
         <view class="pt-cover">
           <image v-if="item.coverUrl" class="prod-cover" :src="item.coverUrl" mode="aspectFill" />
           <ProductArt v-else :tone="item.zone === 'startup' ? 'olive' : 'slate'" />
