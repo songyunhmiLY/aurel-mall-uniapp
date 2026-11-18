@@ -82,6 +82,12 @@ Node 版本见 `.nvmrc`（22）。`package.json` 的 `engines` 要求 Node 20 �
 4. 开发阶段 `mp-weixin.setting.urlCheck` 已设为 `false`。工具里也可以勾选「不校验合法域名、web-view（业务域名）、TLS 版本以及 HTTPS 证书」。
 5. 上线前把远程 API 的 **HTTPS 域名** 配进小程序后台的 request 合法域名。
 
+### staging 要准备的三样
+
+1. **小程序 AppId**：`src/manifest.json` 的 `mp-weixin.appid` 目前是空字符串，没填就没法真机预览、没法申请订阅消息、没法获取 openid。staging 建议单独申请一个小程序，不要和正式共用，否则体验版和正式版的登录态、订阅消息授权会互相干扰。
+2. **request 合法域名**：微信要求 HTTPS、域名已备案，且不能带端口和路径。staging 的 API 域名要加进「开发管理 → 开发设置 → 服务器域名」，开发阶段可以先在开发者工具里勾「不校验合法域名」绕过。
+3. **订阅消息模板**：在公众平台「订阅消息」里申请 `order_paid`、`order_shipped` 以及账户入账几类模板，拿到模板 ID 后交给管理端「消息推送」填写。模板里每个关键词对应一个空位，字段名见 `aurel-mall-api` README 的「消息推送」。
+
 ## API 根地址（远程 Linux）
 
 接口和数据库部署在**远程 Linux 主机的 Docker** 里，不在你的 Windows 电脑上启动。用户端只配置「请求打到哪台机器」，不要在本机起数据库。
