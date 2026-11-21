@@ -71,7 +71,7 @@
         "title" : "奥瑞尔 AUREL",
         "router" : {
             "mode" : "hash",
-            "base" : "/"
+            "base" : "/h5/"
         },
         "devServer" : {
             "port" : 5173,
