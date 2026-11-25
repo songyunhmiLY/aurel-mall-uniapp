@@ -163,7 +163,8 @@ async function onSandbox(kind: 'succeed' | 'fail') {
       <view class="cf-body">
         <text class="cf-title">{{ heading }}</text>
         <view v-if="page.enrolled" class="notice notice-ok mt-12">你已是联合创始人</view>
-        <text v-if="page.intro.body" class="cf-lead">{{ page.intro.body }}</text>
+        <!-- 介绍正文是富文本 HTML，后端写入时已做白名单净化 -->
+        <view v-if="page.intro.body" class="cf-lead"><rich-text :nodes="page.intro.body" /></view>
       </view>
       <view v-if="canPay" class="pad">
         <view class="card card-pad">

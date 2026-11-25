@@ -79,7 +79,8 @@ async function sign() {
     <view class="welfare-hero">
       <text class="home-kicker">WELFARE</text>
       <text class="hero-title">福利专场</text>
-      <text v-if="entry?.copy" class="welfare-copy">{{ entry.copy }}</text>
+      <!-- 入口文案是富文本 HTML，后端写入时已做白名单净化 -->
+      <view v-if="entry?.copy" class="welfare-copy"><rich-text :nodes="entry.copy" /></view>
     </view>
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>

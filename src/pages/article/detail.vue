@@ -78,7 +78,8 @@ function isMissing(error: unknown): boolean {
         </text>
         <view class="article-title">{{ article.title }}</view>
         <view class="article-date">{{ formatInstant(article.publishedAt) }}</view>
-        <text class="article-body">{{ article.body }}</text>
+        <!-- 正文是富文本 HTML，后端写入时已做白名单净化 -->
+        <view class="article-body"><rich-text :nodes="article.body" /></view>
       </view>
     </view>
   </AppFrame>
