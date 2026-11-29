@@ -66,6 +66,18 @@ export function postPreviewLogin(body: { subject: string }) {
   }).then(readAuthSession)
 }
 
+/**
+ * H5 账号密码登录。账号密码由后台「创建用户」写入凭据。
+ * 账号是 1-64 位字母、数字、点、下划线或中划线。
+ */
+export function postPasswordLogin(body: { account: string; password: string }) {
+  return request<unknown>({
+    path: '/auth/password/login',
+    method: 'POST',
+    data: { account: body.account, password: body.password },
+  }).then(readAuthSession)
+}
+
 export function readAuthSession(data: unknown): AuthSession {
   const record = asRecord(data)
   const token = readString(record?.token)

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
-import { postMiniLogin, postMiniPhone } from '@/api/auth'
+import { postMiniLogin, postMiniPhone, postPasswordLogin } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
@@ -22,6 +22,8 @@ const user = useUserStore()
 const pending = ref(false)
 const errorText = ref('')
 const rememberedSubject = ref(isMpWeixin ? '' : readPreviewSubject())
+const loginAccount = ref('')
+const loginPassword = ref('')
 
 onLoad((query) => {
   captureInviteCode(query)
@@ -85,6 +87,28 @@ async function enterPreview(subject: string) {
     pending.value = false
   }
 }
+
+/** 后台创建的空白用户走账号密码登录。 */
+async function onPasswordLogin() {
+  if (pending.value) return
+  const account = loginAccount.value.trim()
+  if (!account || !loginPassword.value) {
+    errorText.value = '请输入账号和密码'
+    return
+  }
+  pending.value = true
+  errorText.value = ''
+  try {
+    const session = await postPasswordLogin({ account, password: loginPassword.value })
+    acceptSession(session)
+    uni.showToast({ title: '登录成功', icon: 'none' })
+    openAfterLogin()
+  } catch (error) {
+    errorText.value = apiErrorMessage(error, '账号或密码不正确')
+  } finally {
+    pending.value = false
+  }
+}
 </script>
 
 <template>
@@ -120,6 +144,31 @@ async function enterPreview(subject: string) {
         @enter="enterPreview"
         @error="showPreviewError"
       />
+      <view class="auth-divider">账号密码登录（后台创建的用户）</view>
+      <view class="field">
+        <text class="field__label">账号</text>
+        <input
+          v-model="loginAccount"
+          class="auth-input"
+          maxlength="64"
+          type="text"
+          placeholder="后台创建用户时生成的账号"
+        />
+      </view>
+      <view class="field">
+        <text class="field__label">密码</text>
+        <input
+          v-model="loginPassword"
+          class="auth-input"
+          password
+          maxlength="64"
+          placeholder="密码"
+          @confirm="onPasswordLogin"
+        />
+      </view>
+      <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onPasswordLogin">
+        登录
+      </view>
       <view class="auth-switch">
         登录之后再
         <text class="auth-link hit" @click="openPage(routes.register)">填写邀请码</text>
