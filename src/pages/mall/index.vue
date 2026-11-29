@@ -137,7 +137,7 @@ function clearSearch() {
               <text v-if="item.zone === 'mall'" class="pv-badge">PV {{ pvText(item.pvFen) }}</text>
               <text v-else class="pt-tag">成为会员</text>
             </view>
-            <text v-if="item.zone === 'mall' && !preview.isMember" class="pt-lock"
+            <text v-if="item.zone === 'mall' && !preview.canBuyMall" class="pt-lock"
               >仅会员可下单</text
             >
           </view>

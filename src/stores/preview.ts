@@ -22,6 +22,8 @@ export const usePreviewStore = defineStore('preview', () => {
 
   const loggedIn = computed(() => user.token.length > 0)
   const isMember = computed(() => role.value === 'member')
+  /** 商城购买资格：会员总是可以；普通会员在后台开启「商城开放」后也可以。 */
+  const canBuyMall = computed(() => isMember.value || user.mallOpenToNonMembers)
 
   const profile = computed<PreviewProfile>(() => {
     if (role.value === 'guest') return guestProfile
@@ -70,6 +72,7 @@ export const usePreviewStore = defineStore('preview', () => {
     entering,
     loggedIn,
     isMember,
+    canBuyMall,
     profile,
     avatarText,
     payPassword,

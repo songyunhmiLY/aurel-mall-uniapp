@@ -16,6 +16,8 @@ export interface AuthUser {
 export interface AuthSession {
   token: string
   user: AuthUser
+  /** 后台「商城开放」开关：true 时普通会员也能购买会员商城产品。 */
+  mallOpenToNonMembers: boolean
 }
 
 export const PREVIEW_SUBJECT_MEMBER = 'preview-member'
@@ -84,6 +86,7 @@ export function readAuthSession(data: unknown): AuthSession {
       status,
       member: userRecord.member,
     },
+    mallOpenToNonMembers: record?.mallOpenToNonMembers === true,
   }
 }
 

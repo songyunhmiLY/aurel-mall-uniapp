@@ -22,7 +22,7 @@ const loaded = ref(false)
 const errorText = ref('')
 
 const isMall = computed(() => (product.value?.zone ?? zone.value) === 'mall')
-const canBuy = computed(() => !isMall.value || preview.isMember)
+const canBuy = computed(() => !isMall.value || preview.canBuyMall)
 const payableFen = computed(() =>
   product.value ? (product.value.priceFen + product.value.freightFen) * qty.value : 0,
 )
@@ -138,7 +138,7 @@ function joinMember() {
         <text v-if="isMall" class="hint mt-8"
           >价格与 PV 分别展示。100 分 PV 等于 1 PV，不是售价。</text
         >
-        <text v-if="isMall && !preview.isMember" class="hint mt-8"
+        <text v-if="isMall && !preview.canBuyMall" class="hint mt-8"
           >会员商城商品仅会员可下单。创业专区商品注册用户即可下单。</text
         >
         <text v-if="!isMall" class="hint mt-8"

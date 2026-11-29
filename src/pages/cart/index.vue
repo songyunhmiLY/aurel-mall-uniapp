@@ -12,7 +12,7 @@ const cart = useCartStore()
 
 function checkout() {
   if (!cart.selected.length) return
-  if (!preview.isMember) {
+  if (!preview.canBuyMall) {
     uni.showToast({ title: '该产品只有会员才能下单', icon: 'none' })
     return
   }
