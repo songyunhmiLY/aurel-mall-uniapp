@@ -6,17 +6,8 @@ const props = withDefaults(defineProps<{ tone?: string; size?: 'tile' | 'md' | '
   size: 'tile',
 })
 
-/** 8 种色调的静态插画 PNG（scripts/gen-icons.mjs 生成）。 */
-const TONES = [
-  'olive',
-  'slate',
-  'linen',
-  'sand',
-  'forest',
-  'terracotta',
-  'navy',
-  'stone',
-] as const
+/** 实际生成的占位插画只有两种色调（scripts/gen-icons.mjs），其余回退 slate。 */
+const TONES = ['olive', 'slate'] as const
 
 const tone = computed(() => (TONES.includes(props.tone as (typeof TONES)[number]) ? props.tone : 'slate'))
 const cls = computed(() => (props.size === 'tile' || props.size === 'hero' ? 'art' : `art art-${props.size}`))

@@ -84,8 +84,8 @@ const JOBS = [
   ),
   // 锁定面板（gold）
   ['lock-a.png', ICONS.lock, '#5e8f8a', 84],
-  // 商品插画 8 色调
-  ...Object.entries(PALETTES).map(([tone, p]) => [`product-${tone}.png`, productArtSvg(p), '', 600]),
+  // 商品插画：实际只用 olive / slate 两色调（其余 6 色从未被引用，不再生成）
+  ...['olive', 'slate'].map((tone) => [`product-${tone}.png`, productArtSvg(PALETTES[tone]), '', 600]),
   // 专区插画
   ...Object.entries(ENTRY_ART).map(([kind, svg]) => [`entry-${kind}.png`, svg, '', 432]),
   // 邀请海报品牌标
@@ -104,7 +104,9 @@ for (const [file, svg, color, pixels] of JOBS) {
   const body = color ? svg.split('currentColor').join(color) : svg
   await sharp(Buffer.from(body), { density: 300 })
     .resize(pixels, pixels)
-    .png()
+    // 调色板量化：插画/线条图标视觉无损，体积显著减小
+    // （微信质量检查要求包内图片+音频总大小 ≤ 200K）
+    .png({ palette: true, quality: 85, effort: 9 })
     .toFile(path.join(OUT, file))
   count += 1
   console.log('✓', file)
