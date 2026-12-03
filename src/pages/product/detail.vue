@@ -26,6 +26,8 @@ const canBuy = computed(() => !isMall.value || preview.canBuyMall)
 const payableFen = computed(() =>
   product.value ? (product.value.priceFen + product.value.freightFen) * qty.value : 0,
 )
+/** 详情是富文本 HTML 时用 rich-text 渲染；旧的纯文本内容保持原样。 */
+const isRichBody = computed(() => /<[a-z][^>]*>/i.test(product.value?.body ?? ''))
 
 onLoad((query) => {
   const id = typeof query?.id === 'string' ? query.id : ''
@@ -145,7 +147,11 @@ function joinMember() {
           >创业专区按锁定单价售卖，付款成功后即可成为会员。</text
         >
         <text v-if="product.subtitle" class="detail-desc">{{ product.subtitle }}</text>
-        <text v-if="product.body" class="detail-desc">{{ product.body }}</text>
+        <!-- 富文本详情：后端写入时已做白名单净化；纯文本旧内容走普通文本渲染 -->
+        <view v-if="product.body && isRichBody" class="detail-rich">
+          <rich-text :nodes="product.body" />
+        </view>
+        <text v-else-if="product.body" class="detail-desc">{{ product.body }}</text>
         <text class="muted t-13 mt-8">运费 {{ yuanFen(product.freightFen) }}</text>
         <view class="card card-pad mt-16 row-between">
           <text class="t-14">购买数量</text>

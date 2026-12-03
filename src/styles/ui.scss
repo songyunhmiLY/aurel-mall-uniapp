@@ -1316,6 +1316,27 @@ textarea {
   margin-top: 10px;
 }
 
+/* 商品富文本详情：图片不撑破页面 */
+.detail-rich {
+  display: block;
+  margin-top: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+  word-break: break-word;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+    margin: 8px 0;
+  }
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
 /* 钱包 */
 .wallet-head {
   background: var(--ink);
