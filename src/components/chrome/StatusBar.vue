@@ -1,13 +1,11 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue'
 
+/** 上海时间 HH:mm（UTC+8 固定偏移）。真机 JSCore 没有 Intl，不能用 DateTimeFormat。 */
 function nowTime(): string {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Asia/Shanghai',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(new Date())
+  const shifted = new Date(Date.now() + 8 * 60 * 60 * 1000)
+  const pad = (value: number): string => (value < 10 ? `0${value}` : String(value))
+  return `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`
 }
 
 const time = ref(nowTime())

@@ -63,29 +63,38 @@ function normalizeDecimal(value: string): string {
   return `${negative ? '-' : ''}${digits}`
 }
 
+/** 上海时间（UTC+8，无夏令时）的年月日时分。真机 JSCore 没有 Intl，不能用 DateTimeFormat。 */
+function shanghaiParts(date: Date): {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+} {
+  const shifted = new Date(date.getTime() + 8 * 60 * 60 * 1000)
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+    hour: shifted.getUTCHours(),
+    minute: shifted.getUTCMinutes(),
+  }
+}
+
+function pad2(value: number): string {
+  return value < 10 ? `0${value}` : String(value)
+}
+
 export function formatInstant(iso: string | null): string {
   if (!iso) return '—'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return iso
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date)
+  const parts = shanghaiParts(date)
+  return `${parts.year}-${pad2(parts.month)}-${pad2(parts.day)} ${pad2(parts.hour)}:${pad2(parts.minute)}`
 }
 
 export function greetingName(name: string): string {
-  const hour = Number(
-    new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Shanghai',
-      hour: '2-digit',
-      hour12: false,
-    }).format(new Date()),
-  )
+  const { hour } = shanghaiParts(new Date())
   const hello = hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好'
   const first = name.trim().split(/\s+/)[0] || '朋友'
   return `${hello}，${first}`
