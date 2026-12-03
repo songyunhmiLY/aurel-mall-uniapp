@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
-import { fetchOrder } from '@/api/order'
+import { fetchOrder, fetchOrderByPayNo } from '@/api/order'
 import { sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import OrderPay from '@/components/order/OrderPay.vue'
@@ -39,7 +39,10 @@ async function load() {
   }
   errorText.value = ''
   try {
-    const next = await fetchOrder(orderId.value)
+    // 微信订单中心 path 会把占位符替换成支付 out_trade_no（payNo，W 开头）；
+    // 站内跳转传的是数据库订单 id（纯数字）。两者按前缀区分。
+    const isPayNo = /^W[0-9A-Z]+$/.test(orderId.value)
+    const next = await (isPayNo ? fetchOrderByPayNo(orderId.value) : fetchOrder(orderId.value))
     if (serial !== requestSerial) return
     order.value = next
   } catch (error) {

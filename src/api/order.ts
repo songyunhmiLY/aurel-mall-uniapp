@@ -32,6 +32,14 @@ export function fetchOrder(id: string) {
   }).then(readOrder)
 }
 
+/** 微信订单中心跳转带的 out_trade_no（payNo，W 开头），按商家单号查订单。 */
+export function fetchOrderByPayNo(payNo: string) {
+  return request<unknown>({
+    path: `/orders/by-pay-no/${encodeURIComponent(payNo)}`,
+    withAuth: true,
+  }).then(readOrder)
+}
+
 export function createOrder(body: CreateOrderInput) {
   return request<unknown>({
     path: '/orders',

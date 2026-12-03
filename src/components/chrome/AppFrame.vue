@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import LockPanel from '@/components/common/LockPanel.vue'
 import { openPage, routes, type TabKey } from '@/navigation/routes'
 import { usePreviewStore } from '@/stores/preview'
@@ -31,13 +31,28 @@ const preview = usePreviewStore()
 const showBack = computed(() => (props.back == null ? !props.tab : props.back))
 const locked = computed(() => !props.guestOk && !preview.loggedIn)
 
+// 小程序端全局 navigationStyle=custom，系统状态栏悬浮在内容上；
+// 让出状态栏高度、保留沉浸式背景。H5 用模拟 StatusBar，无需处理。
+const statusBarHeight = ref(0)
+// #ifdef MP-WEIXIN
+try {
+  statusBarHeight.value = uni.getSystemInfoSync().statusBarHeight ?? 0
+} catch {
+  statusBarHeight.value = 0
+}
+// #endif
+
 function goLogin() {
   openPage(routes.login)
 }
 </script>
 
 <template>
-  <view class="frame" :class="{ 'frame--ink': ink }">
+  <view
+    class="frame"
+    :class="{ 'frame--ink': ink }"
+    :style="statusBarHeight ? { paddingTop: `${statusBarHeight}px` } : undefined"
+  >
     <!-- #ifdef H5 -->
     <StatusBar />
     <!-- #endif -->
