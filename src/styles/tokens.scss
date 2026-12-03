@@ -50,3 +50,11 @@ page {
   font-size: 15px;
   line-height: 1.5;
 }
+
+/* 小程序端 page 默认高度 auto，frame 的 height:100% 会塌缩，导致自绘 TabBar 不贴底。 */
+/* #ifdef MP-WEIXIN */
+page {
+  height: 100%;
+}
+/* #endif */
+
