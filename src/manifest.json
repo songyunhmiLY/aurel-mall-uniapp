@@ -1,7 +1,7 @@
 {
-    "name" : "奥瑞尔经销商城",
+    "name" : "康链荟",
     "appid" : "__UNI__AUREL_MALL",
-    "description" : "奥瑞尔经销商城用户端",
+    "description" : "康链荟用户端",
     "versionName" : "0.1.0",
     "versionCode" : "100",
     "transformPx" : false,
@@ -68,7 +68,7 @@
         "usingComponents" : true
     },
     "h5" : {
-        "title" : "奥瑞尔 AUREL",
+        "title" : "康链荟 KANGLINK",
         "router" : {
             "mode" : "hash",
             "base" : "/h5/"

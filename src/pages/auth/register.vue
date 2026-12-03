@@ -121,7 +121,7 @@ async function submit() {
 <template>
   <AppFrame title="注册" ink guest-ok>
     <view class="auth-page">
-      <text class="auth-brand">AUREL</text>
+      <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">注册</text>
       <text class="auth-sub">
         先登录，再提交邀请码。登录接口不接收邀请码，也不会自动绑定根账户。邀请码来自扫码，也可以自己填写。未成功绑定前，注册不算完成。

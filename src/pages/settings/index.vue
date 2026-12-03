@@ -136,7 +136,7 @@ async function useSubject(subject: PreviewSubject) {
         <view v-if="previewError" class="notice mt-12">{{ previewError }}</view>
       </view>
       <view class="btn btn-ghost btn-block mt-20 hit" @click="logout">退出登录</view>
-      <text class="hint center mt-16">奥瑞尔 AUREL · 预览版本</text>
+      <text class="hint center mt-16">康链荟 KANGLINK · 预览版本</text>
     </view>
   </AppFrame>
 </template>

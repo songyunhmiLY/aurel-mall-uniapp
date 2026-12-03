@@ -2,7 +2,7 @@
   "pages": [
     {
       "path": "pages/home/index",
-      "style": { "navigationBarTitleText": "奥瑞尔", "navigationStyle": "custom" }
+      "style": { "navigationBarTitleText": "康链荟", "navigationStyle": "custom" }
     },
     {
       "path": "pages/mall/index",

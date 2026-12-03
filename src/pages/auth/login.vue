@@ -114,7 +114,7 @@ async function onPasswordLogin() {
 <template>
   <AppFrame title="登录" ink guest-ok :back="false">
     <view v-if="isMpWeixin" class="auth-page">
-      <text class="auth-brand">AUREL</text>
+      <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">欢迎回来</text>
       <text class="auth-sub">使用微信登录后继续。手机号不是登录账号，可以稍后再绑定。</text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
@@ -134,7 +134,7 @@ async function onPasswordLogin() {
       </view>
     </view>
     <view v-else class="auth-page">
-      <text class="auth-brand">AUREL</text>
+      <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">预览会话</text>
       <text class="auth-sub">这是 H5 开发预览，用来申请测试用户。不是微信登录。</text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>

@@ -50,10 +50,10 @@ export function saveInvitePoster(name: string, code: string): void {
   ctx.fillStyle = '#5E8F8A'
   ctx.font = '500 22px sans-serif'
   ctx.textAlign = 'center'
-  ctx.fillText('AUREL', width / 2, 120)
+  ctx.fillText('KANGLINK', width / 2, 120)
   ctx.fillStyle = '#F3F6F7'
   ctx.font = '600 64px sans-serif'
-  ctx.fillText('奥瑞尔', width / 2, 210)
+  ctx.fillText('康链荟', width / 2, 210)
   ctx.fillStyle = '#B7AFA4'
   ctx.font = '400 26px sans-serif'
   ctx.fillText('邀请好友，关注健康科技', width / 2, 270)

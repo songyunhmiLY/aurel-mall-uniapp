@@ -20,7 +20,7 @@ const shareCode = computed(() =>
 /** 只陈述事实的中性文案，不做推广话术。 */
 const inviteText = computed(() =>
   shareCode.value
-    ? `我的邀请码：${shareCode.value}。在「奥瑞尔」填写该邀请码可关联邀请关系。`
+    ? `我的邀请码：${shareCode.value}。在「康链荟」填写该邀请码可关联邀请关系。`
     : '',
 )
 
@@ -56,8 +56,8 @@ function copyText2() {
     />
     <view v-else class="pad">
       <view class="poster">
-        <text class="poster-kicker">AUREL · 科技健康</text>
-        <text class="poster-title">奥瑞尔</text>
+        <text class="poster-kicker">KANGLINK · 科技健康</text>
+        <text class="poster-title">康链荟</text>
         <text class="poster-sub">邀请好友 · 关注健康科技</text>
         <svg class="poster-mark" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
           <polygon

@@ -7,7 +7,7 @@ const props = withDefaults(defineProps<{ value: string; mode?: 'qr' | 'barcode' 
 
 function hash(seed: string, index: number): number {
   let value = 2166136261
-  const text = seed || 'AUREL'
+  const text = seed || 'KANGLINK'
   for (let step = 0; step <= index; step += 1) {
     value ^= text.charCodeAt(step % text.length)
     value = Math.imul(value, 16777619)
@@ -42,7 +42,7 @@ const qrCells = computed(() => {
 
 const bars = computed(() => {
   const widths: number[] = []
-  const seed = props.value || 'AUREL'
+  const seed = props.value || 'KANGLINK'
   for (let index = 0; index < 48; index += 1) {
     widths.push((hash(seed, index) % 3) + 1)
   }

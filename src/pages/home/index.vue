@@ -176,11 +176,11 @@ watch(
 </script>
 
 <template>
-  <AppFrame title="奥瑞尔" tab="home" bell>
+  <AppFrame title="康链荟" tab="home" bell>
     <view class="home-hero">
       <view class="hh-top">
         <view class="hh-top__main">
-          <text class="home-kicker">AUREL · 科技健康</text>
+          <text class="home-kicker">KANGLINK · 科技健康</text>
           <text class="home-hello">{{ hello }}</text>
         </view>
         <text class="hh-tag" :class="{ 'is-member': preview.isMember }">{{

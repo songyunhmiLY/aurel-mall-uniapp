@@ -19,9 +19,9 @@ export function mountPreviewGate(onUnlocked?: () => void): void {
   host.innerHTML = `
     <div class="gate">
       <form class="gate__card">
-        <div class="gate__brand">AUREL</div>
+        <div class="gate__brand">KANGLINK</div>
         <div class="gate__title">预览登录</div>
-        <p class="gate__sub">进入奥瑞尔 H5 预览。用户名为 root。</p>
+        <p class="gate__sub">进入康链荟 H5 预览。用户名为 root。</p>
         <label class="gate__field">
           <span class="gate__label">用户名</span>
           <input class="gate__input" name="username" autocomplete="username" placeholder="root" />
