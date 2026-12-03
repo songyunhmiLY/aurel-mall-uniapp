@@ -28,6 +28,23 @@ const payableFen = computed(() =>
 )
 /** 详情是富文本 HTML 时用 rich-text 渲染；旧的纯文本内容保持原样。 */
 const isRichBody = computed(() => /<[a-z][^>]*>/i.test(product.value?.body ?? ''))
+/**
+ * 小程序 rich-text 不吃页面样式里的 img 标签选择器，插图会按原始尺寸溢出。
+ * 直接给每个 img 注入内联 style，保证不撑破页面；已带 style 的图片在其前面拼接。
+ */
+const richNodes = computed(() => {
+  const html = product.value?.body ?? ''
+  return html.replace(/<img\b([^>]*)>/gi, (_match, attrs: string) => {
+    const fit = 'max-width:100%;height:auto;'
+    if (/style=(["'])([\s\S]*?)\1/i.test(attrs)) {
+      return `<img${attrs.replace(
+        /style=(["'])([\s\S]*?)\1/i,
+        (_m2, quote: string, value: string) => `style=${quote}${fit}${value}${quote}`,
+      )}>`
+    }
+    return `<img style="${fit}"${attrs}>`
+  })
+})
 
 onLoad((query) => {
   const id = typeof query?.id === 'string' ? query.id : ''
@@ -149,7 +166,7 @@ function joinMember() {
         <text v-if="product.subtitle" class="detail-desc">{{ product.subtitle }}</text>
         <!-- 富文本详情：后端写入时已做白名单净化；纯文本旧内容走普通文本渲染 -->
         <view v-if="product.body && isRichBody" class="detail-rich">
-          <rich-text :nodes="product.body" />
+          <rich-text :nodes="richNodes" />
         </view>
         <text v-else-if="product.body" class="detail-desc">{{ product.body }}</text>
         <text class="muted t-13 mt-8">运费 {{ yuanFen(product.freightFen) }}</text>
