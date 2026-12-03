@@ -318,6 +318,9 @@ textarea {
 
 .art {
   width: 100%;
+  /* 旧内核不支持 aspect-ratio 时退化为固定高度。 */
+  height: 175px;
+  height: auto;
   aspect-ratio: 1;
   overflow: hidden;
   background: var(--paper-2);
@@ -1267,6 +1270,9 @@ textarea {
 .detail-art {
   position: relative;
   width: 100%;
+  /* 旧内核不支持 aspect-ratio 时退化为固定高度（约屏宽 95%）。 */
+  height: 355px;
+  height: auto;
   aspect-ratio: 1.05;
   background: var(--paper-2);
   overflow: hidden;
@@ -1301,6 +1307,9 @@ textarea {
 .prod-cover {
   display: block;
   width: 100%;
+  /* 旧内核不支持 aspect-ratio 时退化为固定高度。 */
+  height: 375px;
+  height: auto;
   aspect-ratio: 1;
   object-fit: cover;
   background: var(--paper-2);

@@ -91,7 +91,7 @@ function openOrders(status: string) {
           </view>
         </view>
         <view class="mine-gear hit" @click="openPage(routes.settings)">
-          <MineIcon name="gear" />
+          <MineIcon name="gear" color="#c5d9d6" />
         </view>
       </view>
       <view v-if="!preview.isMember" class="mt-16">
@@ -139,7 +139,7 @@ function openOrders(status: string) {
             class="order-status__btn hit"
             @click="openOrders(item.id)"
           >
-            <MineIcon :name="item.icon" />
+            <MineIcon :name="item.icon" color="#1a1e23" :size="28" />
             <text>{{ item.label }}</text>
             <text v-if="counts[item.id]" class="os-badge">{{ counts[item.id] }}</text>
           </view>
@@ -165,7 +165,7 @@ function openOrders(status: string) {
             @click="openPage(item.url)"
           >
             <view class="ag-ico">
-              <MineIcon :name="item.icon" />
+              <MineIcon :name="item.icon" color="#3f6b67" />
               <text v-if="item.url === routes.notices && messages.unread > 0" class="ag-dot" />
             </view>
             <text>{{ item.label }}</text>

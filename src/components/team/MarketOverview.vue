@@ -13,14 +13,21 @@ const props = defineProps<{
 }>()
 
 /** 市场明细里的月度与近 7 日合计。明细不全时只按明细汇总，不猜总数。 */
+/** 金额是分，量级远小于 2^53，用 Number 求和即可；BigInt 字面量旧 iOS JSCore 不支持会白屏。 */
+function sumFen(markets: TeamMarket[], pick: (market: TeamMarket) => string): string {
+  let total = 0
+  for (const market of markets) {
+    const value = Number(pick(market))
+    if (Number.isFinite(value)) total += value
+  }
+  return String(Math.round(total))
+}
+
 const monthTotalFen = computed(() =>
-  (props.markets ?? []).reduce((sum, market) => sum + BigInt(market.monthPerformanceFen), 0n),
+  sumFen(props.markets ?? [], (market) => market.monthPerformanceFen),
 )
 const recent7TotalFen = computed(() =>
-  (props.markets ?? []).reduce(
-    (sum, market) => sum + BigInt(market.recent7DaysPerformanceFen),
-    0n,
-  ),
+  sumFen(props.markets ?? [], (market) => market.recent7DaysPerformanceFen),
 )
 </script>
 

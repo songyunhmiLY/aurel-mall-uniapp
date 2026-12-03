@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import SvgIcon from '@/components/common/SvgIcon.vue'
 
 const props = withDefaults(defineProps<{ value: string; mode?: 'qr' | 'barcode' }>(), {
   mode: 'qr',
@@ -48,23 +49,26 @@ const bars = computed(() => {
   }
   return widths
 })
+
+/** 小程序模板不支持 <svg>，改为在 script 里拼标记走 SvgIcon（data URI）。 */
+const svg = computed(() => {
+  if (props.mode === 'barcode') {
+    const rects: string[] = ['<rect width="240" height="64" fill="#fff"/>']
+    let x = 8
+    for (const width of bars.value) {
+      rects.push(`<rect x="${x}" y="4" width="${width}" height="56" fill="#161A1F"/>`)
+      x += width + 1
+    }
+    return `<svg viewBox="0 0 240 64">${rects.join('')}</svg>`
+  }
+  const rects: string[] = ['<rect width="21" height="21" fill="#fff"/>']
+  for (const cell of qrCells.value) {
+    rects.push(`<rect x="${cell.x}" y="${cell.y}" width="1" height="1" fill="#161A1F"/>`)
+  }
+  return `<svg viewBox="0 0 21 21">${rects.join('')}</svg>`
+})
 </script>
 
 <template>
-  <svg v-if="mode === 'barcode'" viewBox="0 0 240 64" xmlns="http://www.w3.org/2000/svg">
-    <rect width="240" height="64" fill="#fff" />
-    <rect
-      v-for="(width, index) in bars"
-      :key="index"
-      :x="8 + bars.slice(0, index).reduce((sum, item) => sum + item + 1, 0)"
-      y="4"
-      :width="width"
-      height="56"
-      fill="#161A1F"
-    />
-  </svg>
-  <svg v-else viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
-    <rect width="21" height="21" fill="#fff" />
-    <rect v-for="(cell, index) in qrCells" :key="index" :x="cell.x" :y="cell.y" width="1" height="1" fill="#161A1F" />
-  </svg>
+  <SvgIcon :svg="svg" width="100%" height="100%" />
 </template>
