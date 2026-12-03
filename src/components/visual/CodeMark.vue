@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import SvgIcon from '@/components/common/SvgIcon.vue'
 
 const props = withDefaults(defineProps<{ value: string; mode?: 'qr' | 'barcode' }>(), {
   mode: 'qr',
@@ -50,25 +49,77 @@ const bars = computed(() => {
   return widths
 })
 
-/** 小程序模板不支持 <svg>，改为在 script 里拼标记走 SvgIcon（data URI）。 */
-const svg = computed(() => {
-  if (props.mode === 'barcode') {
-    const rects: string[] = ['<rect width="240" height="64" fill="#fff"/>']
-    let x = 8
-    for (const width of bars.value) {
-      rects.push(`<rect x="${x}" y="4" width="${width}" height="56" fill="#161A1F"/>`)
-      x += width + 1
+/** 原生 view 绘制（真机不支持 svg/data-URI image）。 */
+const qrGrid = computed(() => {
+  const dark = new Set(qrCells.value.map((cell) => `${cell.x},${cell.y}`))
+  const list: boolean[] = []
+  for (let y = 0; y < 21; y += 1) {
+    for (let x = 0; x < 21; x += 1) {
+      list.push(dark.has(`${x},${y}`))
     }
-    return `<svg viewBox="0 0 240 64">${rects.join('')}</svg>`
   }
-  const rects: string[] = ['<rect width="21" height="21" fill="#fff"/>']
-  for (const cell of qrCells.value) {
-    rects.push(`<rect x="${cell.x}" y="${cell.y}" width="1" height="1" fill="#161A1F"/>`)
-  }
-  return `<svg viewBox="0 0 21 21">${rects.join('')}</svg>`
+  return list
 })
+
+const qrGridStyle = computed(() => ({
+  gridTemplateColumns: 'repeat(21, 1fr)',
+  gridTemplateRows: 'repeat(21, 1fr)',
+}))
 </script>
 
 <template>
-  <SvgIcon :svg="svg" width="100%" height="100%" />
+  <!-- 条码：等比拉伸的竖条序列，白底黑条。 -->
+  <view v-if="mode === 'barcode'" class="barcode">
+    <template v-for="(width, index) in bars" :key="index">
+      <view class="barcode__bar" :style="{ flex: `${width} 0 0` }" />
+      <view v-if="index < bars.length - 1" class="barcode__gap" :style="{ flex: '1 0 0' }" />
+    </template>
+  </view>
+  <!-- 伪二维码：21×21 网格。 -->
+  <view v-else class="qr-box">
+    <view class="qr-grid" :style="qrGridStyle">
+      <view v-for="(dark, index) in qrGrid" :key="index" class="qr-cell" :class="{ 'is-dark': dark }" />
+    </view>
+  </view>
 </template>
+
+<style scoped>
+.barcode {
+  width: 100%;
+  height: 48px;
+  display: flex;
+  flex-direction: row;
+  background: #fff;
+}
+
+.barcode__bar {
+  height: 100%;
+  background: #161a1f;
+}
+
+.barcode__gap {
+  height: 100%;
+}
+
+/* padding-top 撑正方形，兼容不支持 aspect-ratio 的旧内核。 */
+.qr-box {
+  position: relative;
+  width: 100%;
+  padding-top: 100%;
+  background: #fff;
+}
+
+.qr-grid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  background: #fff;
+}
+
+.qr-cell.is-dark {
+  background: #161a1f;
+}
+</style>
