@@ -28,6 +28,12 @@
   color: #f3f6f7;
 }
 
+/* MP：系统状态栏占位条，与导航栏同色，让通知栏背景融入页面、图标呈浅色。 */
+.mp-status-bar {
+  flex-shrink: 0;
+  background: var(--ink);
+}
+
 .frame__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -128,6 +134,11 @@
   justify-content: center;
   color: #f3f6f7;
   position: relative;
+}
+
+/* MP：左侧功能图标与返回键之间的间距 */
+.nav-bar__icon--lead {
+  margin-left: 4px;
 }
 
 .nav-capsule {

@@ -32,8 +32,20 @@ function goNotices() {
       <view v-if="back" class="nav-bar__back hit" @click="goBack">
         <image class="nav-img nav-img--back" src="/static/icons/nav-back-f.png" />
       </view>
+      <!-- #ifdef MP-WEIXIN -->
+      <!-- 小程序右上角固定被微信原生胶囊占据，功能图标按通行做法放左侧 -->
+      <view v-if="showBell" class="nav-bar__icon nav-bar__icon--lead hit" @click="goNotices">
+        <image class="nav-img" src="/static/icons/nav-bell-f.png" />
+        <text v-if="messages.unread > 0" class="nav-dot" />
+      </view>
+      <view v-if="showCart" class="nav-bar__icon nav-bar__icon--lead hit" @click="goCart">
+        <image class="nav-img" src="/static/icons/nav-cart-f.png" />
+        <text v-if="cart.count" class="nav-badge">{{ cart.count }}</text>
+      </view>
+      <!-- #endif -->
     </view>
     <view class="nav-bar__title">{{ title }}</view>
+    <!-- #ifndef MP-WEIXIN -->
     <view class="nav-bar__side nav-bar__side--right">
       <view v-if="showBell" class="nav-bar__icon hit" @click="goNotices">
         <image class="nav-img" src="/static/icons/nav-bell-f.png" />
@@ -53,6 +65,7 @@ function goNotices() {
         </view>
       </view>
     </view>
+    <!-- #endif -->
   </view>
 </template>
 
