@@ -1473,6 +1473,14 @@ textarea {
   flex-shrink: 0;
 }
 
+.mine-phoneline {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .mine-idline {
   display: flex;
   flex-direction: row;

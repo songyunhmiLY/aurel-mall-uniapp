@@ -3,10 +3,12 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { fetchOrderPage } from '@/api/order'
 import { walletAccount } from '@/api/wallet'
+import PhoneBindButton from '@/components/auth/PhoneBindButton.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import MineIcon from '@/components/mine/MineIcon.vue'
 import CodeMark from '@/components/visual/CodeMark.vue'
 import { copyText, formatFen } from '@/demo/format'
+import { isMpWeixin } from '@/platform/mp-weixin'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
 import { usePreviewStore } from '@/stores/preview'
@@ -76,7 +78,10 @@ function openOrders(status: string) {
         <view class="avatar">{{ user.avatarText }}</view>
         <view class="flex-1">
           <text class="t-20 fw-6">{{ user.nickname || '访客' }}</text>
-          <text v-if="user.phone" class="muted-2 t-13 mt-8">{{ user.phone }}</text>
+          <view class="mine-phoneline">
+            <text v-if="user.phone" class="muted-2 t-13">{{ user.phone }}</text>
+            <PhoneBindButton v-if="isMpWeixin" variant="link" />
+          </view>
           <view class="mine-idline">
             <text class="tag" :class="{ 'tag-gold': preview.isMember }">
               {{ preview.isMember ? '会员' : '尚未成为会员' }}

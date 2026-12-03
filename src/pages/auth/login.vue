@@ -1,21 +1,17 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
-import { postMiniLogin, postMiniPhone, postPasswordLogin } from '@/api/auth'
+import { postMiniLogin, postPasswordLogin } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
+import PhoneBindButton from '@/components/auth/PhoneBindButton.vue'
 import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { captureInviteCode, captureLaunchInviteCode } from '@/invite/code'
 import { openAfterLogin } from '@/invite/registration'
 import { openPage, routes } from '@/navigation/routes'
-import {
-  isMpWeixin,
-  readPhoneAuthCode,
-  requestWechatLoginCode,
-  type PhoneAuthEvent,
-} from '@/platform/mp-weixin'
+import { isMpWeixin, requestWechatLoginCode } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
@@ -24,6 +20,8 @@ const errorText = ref('')
 const rememberedSubject = ref(isMpWeixin ? '' : readPreviewSubject())
 const loginAccount = ref('')
 const loginPassword = ref('')
+/** 微信登录成功但没绑手机号：留在本页高亮引导绑定，用户可跳过。 */
+const awaitingBind = ref(false)
 
 onLoad((query) => {
   captureInviteCode(query)
@@ -33,6 +31,8 @@ onLoad((query) => {
 onShow(() => {
   errorText.value = user.authError
   if (!isMpWeixin) rememberedSubject.value = readPreviewSubject()
+  // 已登录但还没绑手机号：直接进入绑定引导态，避免重复点微信登录。
+  if (isMpWeixin && user.token && !user.phone) awaitingBind.value = true
 })
 
 function showPreviewError(message: string) {
@@ -47,30 +47,19 @@ async function onWechatLogin() {
     const code = await requestWechatLoginCode()
     const session = await postMiniLogin({ code })
     acceptSession(session)
-    uni.showToast({ title: '登录成功', icon: 'none' })
-    openAfterLogin()
+    if (session.user.phone) {
+      uni.showToast({ title: '登录成功', icon: 'none' })
+      openAfterLogin()
+      return
+    }
+    // 微信不允许登录回调后自动弹出手机号授权面板（必须由用户点按触发），
+    // 所以登录成功后停留在本页，把绑定按钮升级为高亮主按钮引导用户点一下。
+    awaitingBind.value = true
+    uni.showToast({ title: '登录成功，建议绑定手机号', icon: 'none' })
   } catch (error) {
     errorText.value = noteAuthFailure(error, '微信登录未完成')
   } finally {
     pending.value = false
-  }
-}
-
-async function onGetPhoneNumber(event: PhoneAuthEvent) {
-  const code = readPhoneAuthCode(event)
-  if (!code) {
-    uni.showToast({ title: '未取得手机号', icon: 'none' })
-    return
-  }
-  if (!user.token) {
-    uni.showToast({ title: '请先完成微信登录', icon: 'none' })
-    return
-  }
-  try {
-    await postMiniPhone({ code })
-    uni.showToast({ title: '手机号已提交', icon: 'none' })
-  } catch (error) {
-    uni.showToast({ title: apiErrorMessage(error, '手机号未提交'), icon: 'none' })
   }
 }
 
@@ -115,20 +104,28 @@ async function onPasswordLogin() {
   <AppFrame title="登录" ink guest-ok :back="false">
     <view v-if="isMpWeixin" class="auth-page">
       <text class="auth-brand">KANGLINK</text>
-      <text class="auth-title">欢迎回来</text>
-      <text class="auth-sub">使用微信登录后继续。手机号不是登录账号，可以稍后再绑定。</text>
+      <text class="auth-title">{{ awaitingBind ? '最后一步' : '欢迎回来' }}</text>
+      <text class="auth-sub">
+        {{
+          awaitingBind
+            ? '微信登录已完成。绑定手机号方便订单核对与客服联系，也可以跳过稍后再绑。'
+            : '使用微信登录后继续。手机号不是登录账号，可以稍后再绑定。'
+        }}
+      </text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
-      <button class="btn btn-gold btn-block" :disabled="pending" @click="onWechatLogin">
-        微信登录
-      </button>
-      <button
-        class="btn btn-ghost btn-block mt-12"
-        open-type="getPhoneNumber"
-        @getphonenumber="onGetPhoneNumber"
-      >
-        绑定手机号
-      </button>
-      <view class="auth-switch">
+      <template v-if="!awaitingBind">
+        <button class="btn btn-gold btn-block" :disabled="pending" @click="onWechatLogin">
+          微信登录
+        </button>
+        <PhoneBindButton variant="block" class="mt-12" />
+      </template>
+      <template v-else>
+        <PhoneBindButton variant="block" />
+        <view class="auth-switch">
+          <text class="auth-link hit" @click="openAfterLogin()">跳过，稍后再绑</text>
+        </view>
+      </template>
+      <view v-if="!awaitingBind" class="auth-switch">
         登录之后再
         <text class="auth-link hit" @click="openPage(routes.register)">填写邀请码</text>
       </view>
