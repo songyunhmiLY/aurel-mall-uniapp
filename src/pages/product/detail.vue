@@ -20,6 +20,8 @@ const qty = ref(1)
 const product = ref<ProductView | null>(null)
 const loaded = ref(false)
 const errorText = ref('')
+/** 轮播当前页（从 0 计）。 */
+const galleryIndex = ref(0)
 
 const isMall = computed(() => (product.value?.zone ?? zone.value) === 'mall')
 const canBuy = computed(() => !isMall.value || preview.canBuyMall)
@@ -28,7 +30,23 @@ const payableFen = computed(() =>
 )
 /** 详情是富文本 HTML 时用 rich-text 渲染；旧的纯文本内容保持原样。 */
 const isRichBody = computed(() => /<[a-z][^>]*>/i.test(product.value?.body ?? ''))
-/**
+
+/** 详情页轮播图：封面在最前，附图跟在后面；没有图时回退插画占位。 */
+const gallery = computed(() => {
+  const productValue = product.value
+  if (!productValue) return [] as string[]
+  return [productValue.coverUrl, ...productValue.imageUrls].filter(Boolean)
+})
+
+function onGalleryChange(event: { detail: { current: number } }): void {
+  galleryIndex.value = event.detail.current ?? 0
+}
+
+/** 点击大图全屏预览，左右滑动可翻页。 */
+function previewGallery(index: number): void {
+  if (!gallery.value.length) return
+  uni.previewImage({ urls: gallery.value, current: gallery.value[index] })
+}/**
  * 小程序 rich-text 不吃页面样式里的 img 标签选择器，插图会按原始尺寸溢出。
  * 直接给每个 img 注入内联 style，保证不撑破页面；已带 style 的图片在其前面拼接。
  */
@@ -131,13 +149,23 @@ function joinMember() {
     </view>
     <template v-else-if="product">
       <view class="detail-art">
-        <image
-          v-if="product.coverUrl"
-          class="prod-cover"
-          :src="product.coverUrl"
-          mode="aspectFill"
-        />
+        <swiper
+          v-if="gallery.length"
+          class="detail-swiper"
+          circular
+          @change="onGalleryChange"
+        >
+          <swiper-item v-for="(url, index) in gallery" :key="`${url}-${index}`">
+            <image
+              class="prod-cover"
+              :src="url"
+              mode="aspectFill"
+              @click="previewGallery(index)"
+            />
+          </swiper-item>
+        </swiper>
         <ProductArt v-else tone="slate" size="hero" />
+        <view v-if="gallery.length > 1" class="art-index">{{ galleryIndex + 1 }}/{{ gallery.length }}</view>
         <text class="zone-badge zone-badge--float" :class="`is-${product.zone}`">{{
           product.zone === 'startup' ? '创业专区' : '会员专享'
         }}</text>

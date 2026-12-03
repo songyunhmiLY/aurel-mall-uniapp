@@ -92,6 +92,9 @@ export function readProduct(data: unknown, fallbackZone: ProductZone | null): Pr
   const zone = readZone(record.zone, fallbackZone)
   const category = asRecord(record.category)
   const pvFen = zone === 'mall' ? readNumber(record.pvFen) : null
+  const imageUrls = Array.isArray(record.imageUrls)
+    ? record.imageUrls.map((url) => readString(url)).filter(Boolean)
+    : []
   return {
     id,
     zone,
@@ -99,6 +102,7 @@ export function readProduct(data: unknown, fallbackZone: ProductZone | null): Pr
     subtitle: readString(record.subtitle),
     body: readString(record.body),
     coverUrl: readString(record.coverUrl),
+    imageUrls,
     freightFen: readNumber(record.freightFen) ?? 0,
     priceFen,
     stockQuantity: readNumber(record.stockQuantity) ?? 0,

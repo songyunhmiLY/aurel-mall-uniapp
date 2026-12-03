@@ -11,6 +11,8 @@ export interface ProductView {
   subtitle: string
   body: string
   coverUrl: string
+  /** 附图列表，与封面一起构成详情页轮播。 */
+  imageUrls: string[]
   freightFen: number
   priceFen: number
   stockQuantity: number
