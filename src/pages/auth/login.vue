@@ -7,7 +7,7 @@ import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
 import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
-import { captureInviteCode, captureLaunchInviteCode } from '@/invite/code'
+import { captureInviteCode, captureLaunchInviteCode, readPendingInviteCode } from '@/invite/code'
 import { openAfterLogin } from '@/invite/registration'
 import { openPage, routes } from '@/navigation/routes'
 import { isMpWeixin, readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
@@ -21,10 +21,13 @@ const loginAccount = ref('')
 const loginPassword = ref('')
 /** 昵称快速填入（input type=nickname 由微信键盘提供「使用微信昵称」）。 */
 const nicknameDraft = ref('')
+/** 邀请码：新用户注册必填；扫码进入时自动带入。 */
+const inviteDraft = ref('')
 
 onLoad((query) => {
   captureInviteCode(query)
   captureLaunchInviteCode()
+  inviteDraft.value = readPendingInviteCode()
   void prefillNickname()
 })
 
@@ -79,10 +82,12 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
   try {
     const code = await requestWechatLoginCode()
     const nickname = nicknameDraft.value.trim()
+    const invite = inviteDraft.value.trim()
     const session = await postMiniLoginWithPhone({
       code,
       phoneCode,
       ...(nickname ? { nickname } : {}),
+      ...(invite ? { inviteCode: invite } : {}),
     })
     acceptSession(session)
     uni.showToast({ title: '登录成功', icon: 'none' })
@@ -136,8 +141,18 @@ async function onPasswordLogin() {
     <view v-if="isMpWeixin" class="auth-page">
       <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">欢迎回来</text>
-      <text class="auth-sub">微信一键登录并注册。昵称可修改，点击输入框可快速填入微信昵称。</text>
+      <text class="auth-sub">微信一键登录并注册。新用户需填写邀请码，扫码进入会自动带上。</text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
+      <view class="field">
+        <text class="field__label">邀请码</text>
+        <input
+          v-model="inviteDraft"
+          class="auth-input"
+          maxlength="6"
+          type="number"
+          placeholder="6 位数字邀请码（注册必填）"
+        />
+      </view>
       <view class="field">
         <text class="field__label">昵称</text>
         <input
@@ -156,10 +171,10 @@ async function onPasswordLogin() {
       >
         {{ pending ? '登录中' : '微信一键登录' }}
       </button>
-      <text class="hint">登录需要授权手机号，仅用于订单核对与客服联系。</text>
+      <text class="hint">登录需要授权手机号，仅用于订单核对与客服联系；新用户注册必须填写邀请码。</text>
       <view class="auth-switch">
-        已有邀请码？
-        <text class="auth-link hit" @click="openPage(routes.register)">去填写邀请码</text>
+        扫码邀请进入？
+        <text class="auth-link hit" @click="openPage(routes.register)">去注册页填写邀请码</text>
       </view>
     </view>
     <view v-else class="auth-page">

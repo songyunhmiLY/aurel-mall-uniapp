@@ -78,7 +78,14 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
   loginError.value = ''
   try {
     const code = await requestWechatLoginCode()
-    acceptSession(await postMiniLoginWithPhone({ code, phoneCode }))
+    const invite = inviteCode.value.trim()
+    acceptSession(
+      await postMiniLoginWithPhone({
+        code,
+        phoneCode,
+        ...(invite ? { inviteCode: invite } : {}),
+      }),
+    )
     pending.value = false
     await afterSession()
   } catch (error) {

@@ -42,10 +42,15 @@ export function postMiniLogin(body: { code: string }) {
 }
 
 /**
- * 一键登录/注册：wx.login code + 手机号快速验证 code + 可选昵称，同一次点按提交。
- * 未授权手机号不允许登录或注册。
+ * 一键登录/注册：wx.login code + 手机号快速验证 code + 可选昵称 + 邀请码，同一次点按提交。
+ * 手机号必填；新用户注册邀请码必填，已注册用户忽略。
  */
-export function postMiniLoginWithPhone(body: { code: string; phoneCode: string; nickname?: string }) {
+export function postMiniLoginWithPhone(body: {
+  code: string
+  phoneCode: string
+  nickname?: string
+  inviteCode?: string
+}) {
   return request<unknown>({
     path: '/auth/mini/login-phone',
     method: 'POST',
