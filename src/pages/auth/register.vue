@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { postMiniLoginWithPhone } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
 import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
+import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import {
   captureInviteCode,
@@ -27,6 +28,26 @@ const attempted = ref('')
 const errorText = ref('')
 const loginError = ref('')
 const rememberedSubject = ref(isMpWeixin ? '' : readPreviewSubject())
+/** 昵称：与登录页一致，弹层必选后才能一键登录。 */
+const nicknameDraft = ref('')
+const nicknameSheetVisible = ref(false)
+const nicknameReady = computed(() => nicknameDraft.value.trim().length > 0)
+
+function openNicknameSheet() {
+  nicknameSheetVisible.value = true
+}
+
+function onNicknameConfirm(nickname: string) {
+  nicknameDraft.value = nickname
+  nicknameSheetVisible.value = false
+}
+
+/** 昵称未选好时不触发手机号授权，先弹昵称选择层。 */
+function onLoginBlockedTap() {
+  if (pending.value) return
+  openNicknameSheet()
+  uni.showToast({ title: '请先设置昵称', icon: 'none' })
+}
 
 onLoad((query) => {
   const attached = captureInviteCode(query) || captureLaunchInviteCode()
@@ -83,6 +104,7 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
       await postMiniLoginWithPhone({
         code,
         phoneCode,
+        ...(nicknameDraft.value.trim() ? { nickname: nicknameDraft.value.trim() } : {}),
         ...(invite ? { inviteCode: invite } : {}),
       }),
     )
@@ -143,11 +165,32 @@ async function submit() {
       <view v-if="errorText" class="notice">{{ errorText }}</view>
       <template v-if="!user.token">
         <template v-if="isMpWeixin">
+          <view class="field">
+            <text class="field__label">昵称</text>
+            <view class="auth-input hit nickname-row" @click="openNicknameSheet">
+              <text
+                class="nickname-row__text"
+                :class="{ 'nickname-row__placeholder': !nicknameReady }"
+              >
+                {{ nicknameReady ? nicknameDraft : '点击选择昵称（必填）' }}
+              </text>
+              <text class="nickname-row__arrow">›</text>
+            </view>
+          </view>
           <button
+            v-if="nicknameReady"
             class="btn btn-gold btn-block"
             :disabled="pending"
             open-type="getPhoneNumber"
             @getphonenumber="onOneTapLogin"
+          >
+            {{ pending ? '登录中' : '微信一键登录' }}
+          </button>
+          <button
+            v-else
+            class="btn btn-gold btn-block"
+            :disabled="pending"
+            @click="onLoginBlockedTap"
           >
             微信一键登录
           </button>
@@ -178,5 +221,33 @@ async function submit() {
         pending ? '提交中' : '完成注册'
       }}</view>
     </view>
+    <NicknameSheet
+      :visible="nicknameSheetVisible"
+      :initial="nicknameDraft"
+      @close="nicknameSheetVisible = false"
+      @confirm="onNicknameConfirm"
+    />
   </AppFrame>
 </template>
+
+<style scoped>
+.nickname-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nickname-row__text {
+  color: var(--text);
+}
+
+.nickname-row__placeholder {
+  color: var(--muted-2);
+}
+
+.nickname-row__arrow {
+  color: var(--muted-2);
+  font-size: 18px;
+}
+</style>

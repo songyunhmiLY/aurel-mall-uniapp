@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { postMiniLoginWithPhone, postPasswordLogin } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
 import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
+import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { captureInviteCode, captureLaunchInviteCode, readPendingInviteCode } from '@/invite/code'
 import { openAfterLogin } from '@/invite/registration'
@@ -19,8 +20,10 @@ const errorText = ref('')
 const rememberedSubject = ref(isMpWeixin ? '' : readPreviewSubject())
 const loginAccount = ref('')
 const loginPassword = ref('')
-/** 昵称快速填入（input type=nickname 由微信键盘提供「使用微信昵称」）。 */
+/** 昵称：像手机号一样必选，通过底部弹层确认后才能进入一键登录。 */
 const nicknameDraft = ref('')
+const nicknameSheetVisible = ref(false)
+const nicknameReady = computed(() => nicknameDraft.value.trim().length > 0)
 /** 邀请码：新用户注册必填；扫码进入时自动带入。 */
 const inviteDraft = ref('')
 
@@ -28,7 +31,6 @@ onLoad((query) => {
   captureInviteCode(query)
   captureLaunchInviteCode()
   inviteDraft.value = readPendingInviteCode()
-  void prefillNickname()
 })
 
 onShow(() => {
@@ -36,29 +38,23 @@ onShow(() => {
   if (!isMpWeixin) rememberedSubject.value = readPreviewSubject()
 })
 
+function openNicknameSheet() {
+  nicknameSheetVisible.value = true
+}
+
+function onNicknameConfirm(nickname: string) {
+  nicknameDraft.value = nickname
+  nicknameSheetVisible.value = false
+}
+
 /**
- * 尽力预填微信昵称：getUserProfile 需要点按触发且已废弃（通常返回匿名），
- * 失败就留空让用户用键盘上方的「使用微信昵称」一键填入。
+ * 昵称未选好时，一键登录按钮只是普通按钮：点击先弹昵称选择层，
+ * 不会触发手机号授权，保证「昵称 + 手机号」都确认后才提交。
  */
-async function prefillNickname() {
-  if (!isMpWeixin) return
-  try {
-    const profile = await new Promise<{ nickName?: string }>((resolve, reject) => {
-      // #ifdef MP-WEIXIN
-      uni.getUserProfile({
-        desc: '用于展示用户昵称',
-        success: (res) => resolve(res.userInfo as { nickName?: string }),
-        fail: reject,
-      })
-      // #endif
-      // #ifndef MP-WEIXIN
-      reject(new Error('unsupported'))
-      // #endif
-    })
-    if (profile.nickName) nicknameDraft.value = profile.nickName
-  } catch {
-    // 静默失败：保持输入框为空。
-  }
+function onLoginBlockedTap() {
+  if (pending.value) return
+  openNicknameSheet()
+  uni.showToast({ title: '请先设置昵称', icon: 'none' })
 }
 
 function showPreviewError(message: string) {
@@ -155,21 +151,24 @@ async function onPasswordLogin() {
       </view>
       <view class="field">
         <text class="field__label">昵称</text>
-        <input
-          v-model="nicknameDraft"
-          class="auth-input"
-          type="nickname"
-          maxlength="32"
-          placeholder="点击可快速填入微信昵称"
-        />
+        <view class="auth-input hit nickname-row" @click="openNicknameSheet">
+          <text class="nickname-row__text" :class="{ 'nickname-row__placeholder': !nicknameReady }">
+            {{ nicknameReady ? nicknameDraft : '点击选择昵称（必填）' }}
+          </text>
+          <text class="nickname-row__arrow">›</text>
+        </view>
       </view>
       <button
+        v-if="nicknameReady"
         class="btn btn-gold btn-block"
         :disabled="pending"
         open-type="getPhoneNumber"
         @getphonenumber="onOneTapLogin"
       >
         {{ pending ? '登录中' : '微信一键登录' }}
+      </button>
+      <button v-else class="btn btn-gold btn-block" :disabled="pending" @click="onLoginBlockedTap">
+        微信一键登录
       </button>
       <text class="hint">登录需要授权手机号，仅用于订单核对与客服联系；新用户注册必须填写邀请码。</text>
       <view class="auth-switch">
@@ -218,5 +217,33 @@ async function onPasswordLogin() {
         <text class="auth-link hit" @click="openPage(routes.register)">填写邀请码</text>
       </view>
     </view>
+    <NicknameSheet
+      :visible="nicknameSheetVisible"
+      :initial="nicknameDraft"
+      @close="nicknameSheetVisible = false"
+      @confirm="onNicknameConfirm"
+    />
   </AppFrame>
 </template>
+
+<style scoped>
+.nickname-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.nickname-row__text {
+  color: var(--text);
+}
+
+.nickname-row__placeholder {
+  color: var(--muted-2);
+}
+
+.nickname-row__arrow {
+  color: var(--muted-2);
+  font-size: 18px;
+}
+</style>
