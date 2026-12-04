@@ -6,6 +6,7 @@ const BIZ_LABELS: Record<string, string> = {
   consumption_transfer: '消费划转',
   withdrawal_payout: '提现打款',
   mall_refund: '商城退款',
+  admin_adjust: '调账',
 }
 
 export function walletTypeLabel(type: WalletType): string {
