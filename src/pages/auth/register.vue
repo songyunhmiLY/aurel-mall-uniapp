@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref, watch } from 'vue'
-import { postMiniLogin } from '@/api/auth'
+import { postMiniLoginWithPhone } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
@@ -16,7 +16,7 @@ import {
 } from '@/invite/code'
 import { submitInviteRegistration } from '@/invite/registration'
 import { resetTo, routes } from '@/navigation/routes'
-import { isMpWeixin, requestWechatLoginCode } from '@/platform/mp-weixin'
+import { isMpWeixin, readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
@@ -66,13 +66,19 @@ async function afterSession() {
   await submit()
 }
 
-async function onWechatLogin() {
+/** 与登录页一致的一键登录：手机号授权必选，未授权手机号不允许登录注册。 */
+async function onOneTapLogin(event: PhoneAuthEvent) {
   if (pending.value) return
+  const phoneCode = readPhoneAuthCode(event)
+  if (!phoneCode) {
+    loginError.value = '需要授权手机号才能登录，请重试并确认授权'
+    return
+  }
   pending.value = true
   loginError.value = ''
   try {
     const code = await requestWechatLoginCode()
-    acceptSession(await postMiniLogin({ code }))
+    acceptSession(await postMiniLoginWithPhone({ code, phoneCode }))
     pending.value = false
     await afterSession()
   } catch (error) {
@@ -130,8 +136,13 @@ async function submit() {
       <view v-if="errorText" class="notice">{{ errorText }}</view>
       <template v-if="!user.token">
         <template v-if="isMpWeixin">
-          <button class="btn btn-gold btn-block" :disabled="pending" @click="onWechatLogin">
-            微信登录
+          <button
+            class="btn btn-gold btn-block"
+            :disabled="pending"
+            open-type="getPhoneNumber"
+            @getphonenumber="onOneTapLogin"
+          >
+            微信一键登录
           </button>
         </template>
         <template v-else>

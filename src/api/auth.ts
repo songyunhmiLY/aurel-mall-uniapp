@@ -42,6 +42,18 @@ export function postMiniLogin(body: { code: string }) {
 }
 
 /**
+ * 一键登录/注册：wx.login code + 手机号快速验证 code + 可选昵称，同一次点按提交。
+ * 未授权手机号不允许登录或注册。
+ */
+export function postMiniLoginWithPhone(body: { code: string; phoneCode: string; nickname?: string }) {
+  return request<unknown>({
+    path: '/auth/mini/login-phone',
+    method: 'POST',
+    data: body,
+  }).then(readAuthSession)
+}
+
+/**
  * 已有会话后提交手机号快速验证的 code。
  * body 与小程序登录一样只有 code，号码不是登录键。
  */
