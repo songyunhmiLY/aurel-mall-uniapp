@@ -2,6 +2,9 @@
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { fetchOrderPage } from '@/api/order'
+import { postProfile } from '@/api/auth'
+import { asRecord } from '@/api/record'
+import { apiErrorMessage } from '@/api/http'
 import { walletAccount } from '@/api/wallet'
 import PhoneBindButton from '@/components/auth/PhoneBindButton.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
@@ -69,6 +72,30 @@ onShow(() => {
 function openOrders(status: string) {
   openPage(withQuery(routes.orderList, { status }))
 }
+
+/** 点击昵称弹窗修改（微信端 showModal editable；默认「微信用户」时清空引导填写）。 */
+function editNickname() {
+  if (!user.token) return
+  if (!isMpWeixin) return
+  uni.showModal({
+    title: '修改昵称',
+    editable: true,
+    placeholderText: '输入新昵称（最长 32 字）',
+    content: user.nickname === '微信用户' ? '' : user.nickname,
+    success: async (res) => {
+      if (!res.confirm) return
+      const nickname = (asRecord(res)?.content as string | undefined)?.trim() ?? ''
+      if (!nickname) return
+      try {
+        await postProfile({ nickname })
+        user.nickname = nickname
+        uni.showToast({ title: '已保存', icon: 'none' })
+      } catch (error) {
+        uni.showToast({ title: apiErrorMessage(error, '昵称保存失败'), icon: 'none' })
+      }
+    },
+  })
+}
 </script>
 
 <template>
@@ -77,7 +104,10 @@ function openOrders(status: string) {
       <view class="mine-top">
         <view class="avatar">{{ user.avatarText }}</view>
         <view class="flex-1">
-          <text class="t-20 fw-6">{{ user.nickname || '访客' }}</text>
+          <view class="hit nickname-line" @click="editNickname">
+            <text class="t-20 fw-6">{{ user.nickname || '访客' }}</text>
+            <text v-if="isMpWeixin && user.token" class="muted-2 t-12">✎</text>
+          </view>
           <view class="mine-phoneline">
             <text v-if="user.phone" class="muted-2 t-13">{{ user.phone }}</text>
             <PhoneBindButton v-if="isMpWeixin" variant="link" />

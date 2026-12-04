@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref } from 'vue'
-import { postMiniLogin, postPasswordLogin } from '@/api/auth'
+import { postMiniLogin, postPasswordLogin, postProfile } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
@@ -22,6 +22,8 @@ const loginAccount = ref('')
 const loginPassword = ref('')
 /** 微信登录成功但没绑手机号：留在本页高亮引导绑定，用户可跳过。 */
 const awaitingBind = ref(false)
+/** 昵称快速填入（input type=nickname 由微信键盘提供「使用微信昵称」）。 */
+const nicknameDraft = ref('')
 
 onLoad((query) => {
   captureInviteCode(query)
@@ -61,6 +63,30 @@ async function onWechatLogin() {
   } finally {
     pending.value = false
   }
+}
+
+/** 有昵称草稿时顺手保存；失败只提示、不阻断进入应用。 */
+async function saveNicknameIfAny(): Promise<void> {
+  const nickname = nicknameDraft.value.trim()
+  if (!nickname) return
+  try {
+    await postProfile({ nickname })
+    user.nickname = nickname
+    nicknameDraft.value = ''
+  } catch {
+    uni.showToast({ title: '昵称保存失败，可稍后在「我的」页修改', icon: 'none' })
+  }
+}
+
+async function onBindSuccess(): Promise<void> {
+  await saveNicknameIfAny()
+  uni.showToast({ title: '登录成功', icon: 'none' })
+  openAfterLogin()
+}
+
+async function onSkip(): Promise<void> {
+  await saveNicknameIfAny()
+  openAfterLogin()
 }
 
 async function enterPreview(subject: string) {
@@ -108,7 +134,7 @@ async function onPasswordLogin() {
       <text class="auth-sub">
         {{
           awaitingBind
-            ? '微信登录已完成。绑定手机号方便订单核对与客服联系，也可以跳过稍后再绑。'
+            ? '微信登录已完成。点昵称栏可快速填入微信昵称，绑定手机号方便订单核对与客服联系，也可以跳过。'
             : '使用微信登录后继续。手机号不是登录账号，可以稍后再绑定。'
         }}
       </text>
@@ -120,9 +146,19 @@ async function onPasswordLogin() {
         <PhoneBindButton variant="block" class="mt-12" />
       </template>
       <template v-else>
-        <PhoneBindButton variant="block" />
+        <view class="field">
+          <text class="field__label">昵称</text>
+          <input
+            v-model="nicknameDraft"
+            class="auth-input"
+            type="nickname"
+            maxlength="32"
+            placeholder="点击可快速填入微信昵称"
+          />
+        </view>
+        <PhoneBindButton variant="block" @bound="onBindSuccess" />
         <view class="auth-switch">
-          <text class="auth-link hit" @click="openAfterLogin()">跳过，稍后再绑</text>
+          <text class="auth-link hit" @click="onSkip">{{ nicknameDraft.trim() ? '不绑手机号，继续' : '跳过，稍后再绑' }}</text>
         </view>
       </template>
       <view v-if="!awaitingBind" class="auth-switch">

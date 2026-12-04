@@ -54,6 +54,16 @@ export function postMiniPhone(body: { code: string }) {
   })
 }
 
+/** 更新昵称（配合 input type=nickname 微信昵称快速填入）。 */
+export function postProfile(body: { nickname: string }) {
+  return request<{ nickname: string }>({
+    path: '/me/profile',
+    method: 'POST',
+    data: body,
+    withAuth: true,
+  })
+}
+
 /**
  * H5 预览会话。body 只有 subject，不接收密码。
  * subject 是 1–64 位字母、数字、点、下划线或中划线。

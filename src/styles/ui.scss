@@ -1481,6 +1481,14 @@ textarea {
   margin-top: 8px;
 }
 
+/* 昵称行：点击弹窗修改，右侧小笔提示可编辑 */
+.nickname-line {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
 .mine-idline {
   display: flex;
   flex-direction: row;
