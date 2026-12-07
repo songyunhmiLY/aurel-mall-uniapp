@@ -1,67 +1,58 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { computed, ref, watch } from 'vue'
-import { postMiniLoginWithPhone } from '@/api/auth'
+import { ref, watch } from 'vue'
+import { postMiniRegister, postPasswordLogin } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
 import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
-import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import {
   captureInviteCode,
   captureLaunchInviteCode,
   hasInviterBound,
   isInviteCode,
+  markInviterBound,
   readPendingInviteCode,
 } from '@/invite/code'
 import { submitInviteRegistration } from '@/invite/registration'
-import { resetTo, routes } from '@/navigation/routes'
-import { isMpWeixin, readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
+import { openPage, resetTo, routes } from '@/navigation/routes'
+import { isMpWeixin } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
+/** 阶段一（微信授权登录）签发的注册凭证；没有它说明还没登录。 */
+const ticket = ref('')
+/** 阶段一已授权的手机号（打码）与昵称，仅用于展示确认。 */
+const phoneMasked = ref('')
+const stageNickname = ref('')
 const inviteCode = ref('')
-const attachedOnOpen = ref(false)
 const pending = ref(false)
 const attempted = ref('')
 const errorText = ref('')
 const loginError = ref('')
+const loginAccount = ref('')
+const loginPassword = ref('')
 const rememberedSubject = ref(isMpWeixin ? '' : readPreviewSubject())
-/** 昵称：与登录页一致，弹层必选后才能一键登录。 */
-const nicknameDraft = ref('')
-const nicknameSheetVisible = ref(false)
-const nicknameReady = computed(() => nicknameDraft.value.trim().length > 0)
-
-function openNicknameSheet() {
-  nicknameSheetVisible.value = true
-}
-
-function onNicknameConfirm(nickname: string) {
-  nicknameDraft.value = nickname
-  nicknameSheetVisible.value = false
-}
-
-/** 昵称未选好时不触发手机号授权，先弹昵称选择层。 */
-function onLoginBlockedTap() {
-  if (pending.value) return
-  openNicknameSheet()
-  uni.showToast({ title: '请先设置昵称', icon: 'none' })
-}
 
 onLoad((query) => {
   const attached = captureInviteCode(query) || captureLaunchInviteCode()
-  if (attached) {
-    inviteCode.value = attached
-    attachedOnOpen.value = true
-    return
+  inviteCode.value = attached || readPendingInviteCode()
+  const params = (query ?? {}) as Record<string, string | undefined>
+  if (typeof params.ticket === 'string' && params.ticket.length > 0) {
+    ticket.value = params.ticket
   }
-  inviteCode.value = readPendingInviteCode()
+  if (typeof params.phone === 'string') {
+    phoneMasked.value = params.phone
+  }
+  if (typeof params.nickname === 'string' && params.nickname.length > 0) {
+    stageNickname.value = params.nickname
+  }
 })
 
 onShow(() => {
   if (!isMpWeixin) rememberedSubject.value = readPreviewSubject()
-  void afterSession()
+  void afterPreviewSession()
 })
 
 function showLoginError(message: string) {
@@ -71,66 +62,49 @@ function showLoginError(message: string) {
 watch(
   () => user.userId,
   (userId) => {
-    if (userId) void afterSession()
+    if (userId && !isMpWeixin) void afterPreviewSession()
   },
 )
 
-async function afterSession() {
+/** H5 预览流：登录成功后自动提交扫码带入的邀请码。小程序走两阶段注册，不经过这里。 */
+async function afterPreviewSession() {
+  if (isMpWeixin) return
   if (!user.token || !user.userId || pending.value) return
   if (user.member || hasInviterBound(user.userId)) {
     resetTo(routes.home)
     return
   }
   const code = inviteCode.value.trim()
-  if (!attachedOnOpen.value || !isInviteCode(code) || attempted.value === code) return
+  if (!isInviteCode(code) || attempted.value === code) return
   attempted.value = code
-  await submit()
+  await submitInvite()
 }
 
-/** 与登录页一致的一键登录：手机号授权必选，未授权手机号不允许登录注册。 */
-async function onOneTapLogin(event: PhoneAuthEvent) {
+/** 两阶段的第二阶段：凭证 + 邀请码完成注册。 */
+async function submitRegister() {
   if (pending.value) return
-  const phoneCode = readPhoneAuthCode(event)
-  if (!phoneCode) {
-    loginError.value = '需要授权手机号才能登录，请重试并确认授权'
+  errorText.value = ''
+  const code = inviteCode.value.trim()
+  if (!isInviteCode(code)) {
+    errorText.value = '请填写 6 位数字邀请码'
     return
   }
   pending.value = true
-  loginError.value = ''
   try {
-    const code = await requestWechatLoginCode()
-    const invite = inviteCode.value.trim()
-    acceptSession(
-      await postMiniLoginWithPhone({
-        code,
-        phoneCode,
-        ...(nicknameDraft.value.trim() ? { nickname: nicknameDraft.value.trim() } : {}),
-        ...(invite ? { inviteCode: invite } : {}),
-      }),
-    )
-    pending.value = false
-    await afterSession()
+    const session = await postMiniRegister({ registerTicket: ticket.value, inviteCode: code })
+    acceptSession(session)
+    markInviterBound(session.user.id)
+    uni.showToast({ title: '注册成功', icon: 'none' })
+    resetTo(routes.home)
   } catch (error) {
-    loginError.value = noteAuthFailure(error, '微信登录未完成')
+    errorText.value = noteAuthFailure(error, '注册未完成')
+  } finally {
     pending.value = false
   }
 }
 
-async function enterPreview(subject: string) {
-  if (pending.value) return
-  pending.value = true
-  loginError.value = ''
-  try {
-    await switchPreviewSubject(subject)
-    pending.value = false
-    await afterSession()
-  } catch (error) {
-    loginError.value = apiErrorMessage(error, '预览会话未建立')
-    pending.value = false
-  }
-}
-
-async function submit() {
+/** H5 预览（开发用）：登录会话 + 邀请码提交。 */
+async function submitInvite() {
   if (pending.value) return
   errorText.value = ''
   if (!user.token) {
@@ -151,11 +125,89 @@ async function submit() {
     resetTo(routes.home)
   }
 }
+
+async function enterPreview(subject: string) {
+  if (pending.value) return
+  pending.value = true
+  loginError.value = ''
+  try {
+    await switchPreviewSubject(subject)
+    pending.value = false
+    await afterPreviewSession()
+  } catch (error) {
+    loginError.value = apiErrorMessage(error, '预览会话未建立')
+    pending.value = false
+  }
+}
+
+/** H5 后台创建的空白用户走账号密码登录，登录后再提交邀请码。 */
+async function onPasswordLogin() {
+  if (pending.value) return
+  const account = loginAccount.value.trim()
+  if (!account || !loginPassword.value) {
+    loginError.value = '请输入账号和密码'
+    return
+  }
+  pending.value = true
+  loginError.value = ''
+  try {
+    const session = await postPasswordLogin({ account, password: loginPassword.value })
+    acceptSession(session)
+    pending.value = false
+    await submitInvite()
+  } catch (error) {
+    loginError.value = apiErrorMessage(error, '账号或密码不正确')
+    pending.value = false
+  }
+}
+
+function goLogin() {
+  openPage(routes.login)
+}
 </script>
 
 <template>
-  <AppFrame title="注册" ink guest-ok>
-    <view class="auth-page">
+  <AppFrame title="完成注册" ink guest-ok>
+    <view v-if="isMpWeixin" class="auth-page">
+      <text class="auth-brand">KANGLINK</text>
+      <text class="auth-title">完成注册</text>
+      <template v-if="ticket">
+        <text class="auth-sub">
+          微信授权已完成{{ stageNickname ? `，昵称「${stageNickname}」` : '' }}{{
+            phoneMasked ? `，手机号 ${phoneMasked}` : ''
+          }}。填写邀请人的邀请码完成注册，所有用户都由邀请产生。
+        </text>
+        <view v-if="errorText" class="notice">{{ errorText }}</view>
+        <view class="field">
+          <text class="field__label">邀请码</text>
+          <input
+            v-model="inviteCode"
+            class="auth-input"
+            maxlength="6"
+            type="number"
+            placeholder="6 位数字邀请码（必填）"
+          />
+        </view>
+        <view
+          class="btn btn-gold btn-block hit"
+          :class="{ disabled: pending }"
+          @click="submitRegister"
+        >
+          {{ pending ? '注册中' : '完成注册' }}
+        </view>
+        <text class="hint">
+          邀请码来自邀请人的分享或二维码。注册会同时建立你的邀请关系，注册成功后自动进入应用。
+        </text>
+      </template>
+      <template v-else>
+        <text class="auth-sub">
+          还没有登录凭证。请先回到登录页完成微信授权（昵称 + 手机号）；新用户授权后会自动进入本页填写邀请码。
+        </text>
+        <view v-if="errorText" class="notice">{{ errorText }}</view>
+        <view class="btn btn-gold btn-block hit" @click="goLogin">去登录</view>
+      </template>
+    </view>
+    <view v-else class="auth-page">
       <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">注册</text>
       <text class="auth-sub">
@@ -164,45 +216,37 @@ async function submit() {
       <view v-if="loginError" class="notice">{{ loginError }}</view>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
       <template v-if="!user.token">
-        <template v-if="isMpWeixin">
-          <view class="field">
-            <text class="field__label">昵称</text>
-            <view class="auth-input hit nickname-row" @click="openNicknameSheet">
-              <text
-                class="nickname-row__text"
-                :class="{ 'nickname-row__placeholder': !nicknameReady }"
-              >
-                {{ nicknameReady ? nicknameDraft : '点击选择昵称（必填）' }}
-              </text>
-              <text class="nickname-row__arrow">›</text>
-            </view>
-          </view>
-          <button
-            v-if="nicknameReady"
-            class="btn btn-gold btn-block"
-            :disabled="pending"
-            open-type="getPhoneNumber"
-            @getphonenumber="onOneTapLogin"
-          >
-            {{ pending ? '登录中' : '微信一键登录' }}
-          </button>
-          <button
-            v-else
-            class="btn btn-gold btn-block"
-            :disabled="pending"
-            @click="onLoginBlockedTap"
-          >
-            微信一键登录
-          </button>
-        </template>
-        <template v-else>
-          <PreviewAccountLogin
-            :pending="pending"
-            :remembered="rememberedSubject"
-            @enter="enterPreview"
-            @error="showLoginError"
+        <PreviewAccountLogin
+          :pending="pending"
+          :remembered="rememberedSubject"
+          @enter="enterPreview"
+          @error="showLoginError"
+        />
+        <view class="auth-divider">账号密码登录（后台创建的用户）</view>
+        <view class="field">
+          <text class="field__label">账号</text>
+          <input
+            v-model="loginAccount"
+            class="auth-input"
+            maxlength="64"
+            type="text"
+            placeholder="后台创建用户时生成的账号"
           />
-        </template>
+        </view>
+        <view class="field">
+          <text class="field__label">密码</text>
+          <input
+            v-model="loginPassword"
+            class="auth-input"
+            password
+            maxlength="64"
+            placeholder="密码"
+            @confirm="onPasswordLogin"
+          />
+        </view>
+        <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onPasswordLogin">
+          登录
+        </view>
       </template>
       <view class="field">
         <text class="field__label">邀请码</text>
@@ -217,37 +261,9 @@ async function submit() {
       <text class="hint"
         >扫码打开时会带上对方的邀请码。没有扫码就留空并提交，会提示邀请码不正确。</text
       >
-      <view class="btn btn-gold btn-block hit" @click="submit">{{
+      <view class="btn btn-gold btn-block hit" @click="submitInvite">{{
         pending ? '提交中' : '完成注册'
       }}</view>
     </view>
-    <NicknameSheet
-      :visible="nicknameSheetVisible"
-      :initial="nicknameDraft"
-      @close="nicknameSheetVisible = false"
-      @confirm="onNicknameConfirm"
-    />
   </AppFrame>
 </template>
-
-<style scoped>
-.nickname-row {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.nickname-row__text {
-  color: var(--text);
-}
-
-.nickname-row__placeholder {
-  color: var(--muted-2);
-}
-
-.nickname-row__arrow {
-  color: var(--muted-2);
-  font-size: 18px;
-}
-</style>

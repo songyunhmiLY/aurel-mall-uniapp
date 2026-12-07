@@ -8,6 +8,8 @@ import { computed, ref, watch } from 'vue'
  * 官方推荐的合规做法是「头像昵称填写能力」：input type=nickname，
  * 键盘上方会出现「使用微信昵称」一键填入条。这里把它装进底部弹层，
  * 确认按钮在昵称为空时不可用，保证不带空昵称进入登录。
+ *
+ * 弹层配色与登录页（ink 深色）一致：深色面板 + 深色输入框 + 浅色文字。
  */
 const props = defineProps<{
   visible: boolean
@@ -63,6 +65,7 @@ function onClose() {
         type="nickname"
         maxlength="32"
         placeholder="请输入昵称"
+        placeholder-style="color: #8a9197"
         :focus="inputFocus"
         confirm-type="done"
         @confirm="onConfirm"
@@ -93,7 +96,7 @@ function onClose() {
   top: 0;
   right: 0;
   bottom: 0;
-  background: rgba(18, 24, 32, 0.46);
+  background: rgba(0, 0, 0, 0.55);
 }
 
 .ns-sheet {
@@ -101,7 +104,7 @@ function onClose() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: var(--card);
+  background: var(--ink-2);
   border-radius: 20px 20px 0 0;
   padding: 12px 20px 28px;
   display: flex;
@@ -111,7 +114,7 @@ function onClose() {
 .ns-handle {
   width: 36px;
   height: 4px;
-  background: var(--line-d);
+  background: #3a4554;
   border-radius: 2px;
   margin: 4px auto 16px;
 }
@@ -119,11 +122,12 @@ function onClose() {
 .ns-title {
   font-size: 16px;
   font-weight: 600;
+  color: #f3f6f7;
 }
 
 .ns-sub {
   font-size: 12px;
-  color: var(--muted);
+  color: #8a9197;
   margin-top: 6px;
   line-height: 1.6;
 }

@@ -8,9 +8,14 @@ import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
 import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
 import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
-import { captureInviteCode, captureLaunchInviteCode, readPendingInviteCode } from '@/invite/code'
+import {
+  captureInviteCode,
+  captureLaunchInviteCode,
+  markInviterBound,
+  readPendingInviteCode,
+} from '@/invite/code'
 import { openAfterLogin } from '@/invite/registration'
-import { openPage, routes } from '@/navigation/routes'
+import { openPage, routes, withQuery } from '@/navigation/routes'
 import { isMpWeixin, readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
@@ -24,7 +29,7 @@ const loginPassword = ref('')
 const nicknameDraft = ref('')
 const nicknameSheetVisible = ref(false)
 const nicknameReady = computed(() => nicknameDraft.value.trim().length > 0)
-/** 邀请码：新用户注册必填；扫码进入时自动带入。 */
+/** 扫码带入的邀请码：登录本身不提交，新用户进注册页时带上。 */
 const inviteDraft = ref('')
 
 onLoad((query) => {
@@ -35,6 +40,7 @@ onLoad((query) => {
 
 onShow(() => {
   errorText.value = user.authError
+  inviteDraft.value = readPendingInviteCode()
   if (!isMpWeixin) rememberedSubject.value = readPreviewSubject()
 })
 
@@ -62,8 +68,10 @@ function showPreviewError(message: string) {
 }
 
 /**
- * 一键登录/注册：同一个按钮 open-type=getPhoneNumber，点按后微信弹出手机号授权面板，
- * 确认后这里拿到手机号 code，再取 wx.login code，一并提交后端完成登录/注册。
+ * 一键登录（两阶段的第一阶段）：同一个按钮 open-type=getPhoneNumber，
+ * 点按后微信弹出手机号授权面板，确认后提交后端判断：
+ *   - 已注册用户 → 直接返回会话，进入应用；
+ *   - 全新用户 → 返回注册凭证，跳注册页填邀请码（第二阶段）。
  * 未授权手机号无法进入应用。
  */
 async function onOneTapLogin(event: PhoneAuthEvent) {
@@ -78,14 +86,27 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
   try {
     const code = await requestWechatLoginCode()
     const nickname = nicknameDraft.value.trim()
-    const invite = inviteDraft.value.trim()
-    const session = await postMiniLoginWithPhone({
+    const outcome = await postMiniLoginWithPhone({
       code,
       phoneCode,
       ...(nickname ? { nickname } : {}),
-      ...(invite ? { inviteCode: invite } : {}),
     })
-    acceptSession(session)
+    if (outcome.status === 'need_register') {
+      // 全新用户：去注册页完成第二阶段（邀请码必填）。扫码带入的邀请码一并传过去。
+      pending.value = false
+      openPage(
+        withQuery(routes.register, {
+          ticket: outcome.registerTicket,
+          phone: outcome.phoneMasked,
+          ...(outcome.nickname ? { nickname: outcome.nickname } : {}),
+          ...(inviteDraft.value ? { inviteCode: inviteDraft.value } : {}),
+        }),
+      )
+      return
+    }
+    acceptSession(outcome.session)
+    // 小程序用户注册时邀请人已绑定，登录成功即视为邀请关系已就位。
+    markInviterBound(outcome.session.user.id)
     uni.showToast({ title: '登录成功', icon: 'none' })
     openAfterLogin()
   } catch (error) {
@@ -137,18 +158,8 @@ async function onPasswordLogin() {
     <view v-if="isMpWeixin" class="auth-page">
       <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">欢迎回来</text>
-      <text class="auth-sub">微信一键登录并注册。新用户需填写邀请码，扫码进入会自动带上。</text>
+      <text class="auth-sub">微信授权手机号并确认昵称。已注册用户直接进入；新用户下一步填写邀请码完成注册。</text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
-      <view class="field">
-        <text class="field__label">邀请码</text>
-        <input
-          v-model="inviteDraft"
-          class="auth-input"
-          maxlength="6"
-          type="number"
-          placeholder="6 位数字邀请码（注册必填）"
-        />
-      </view>
       <view class="field">
         <text class="field__label">昵称</text>
         <view class="auth-input hit nickname-row" @click="openNicknameSheet">
@@ -170,11 +181,9 @@ async function onPasswordLogin() {
       <button v-else class="btn btn-gold btn-block" :disabled="pending" @click="onLoginBlockedTap">
         微信一键登录
       </button>
-      <text class="hint">登录需要授权手机号，仅用于订单核对与客服联系；新用户注册必须填写邀请码。</text>
-      <view class="auth-switch">
-        扫码邀请进入？
-        <text class="auth-link hit" @click="openPage(routes.register)">去注册页填写邀请码</text>
-      </view>
+      <text class="hint"
+        >登录需要授权手机号，仅用于订单核对与客服联系。所有用户都由邀请注册产生，新用户需持有邀请人的 6 位邀请码。</text
+      >
     </view>
     <view v-else class="auth-page">
       <text class="auth-brand">KANGLINK</text>
@@ -235,15 +244,16 @@ async function onPasswordLogin() {
 }
 
 .nickname-row__text {
-  color: var(--text);
+  /* 登录页是深色页，输入框也是深底，已选昵称必须用浅色前景。 */
+  color: #f3f6f7;
 }
 
 .nickname-row__placeholder {
-  color: var(--muted-2);
+  color: #8a9197;
 }
 
 .nickname-row__arrow {
-  color: var(--muted-2);
+  color: #8a9197;
   font-size: 18px;
 }
 </style>

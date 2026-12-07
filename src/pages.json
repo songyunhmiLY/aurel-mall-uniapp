@@ -46,7 +46,7 @@
     },
     {
       "path": "pages/auth/register",
-      "style": { "navigationBarTitleText": "注册", "navigationStyle": "custom" }
+      "style": { "navigationBarTitleText": "完成注册", "navigationStyle": "custom" }
     },
     {
       "path": "pages/settings/index",

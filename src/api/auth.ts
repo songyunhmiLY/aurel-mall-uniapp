@@ -41,21 +41,56 @@ export function postMiniLogin(body: { code: string }) {
   }).then(readAuthSession)
 }
 
+/** 小程序一键登录的两阶段结果：ok 直接拿到会话；need_register 去注册页填邀请码。 */
+export type MiniLoginOutcome =
+  | { status: 'ok'; session: AuthSession }
+  | {
+      status: 'need_register'
+      registerTicket: string
+      /** 阶段一已授权的手机号（打码展示）。 */
+      phoneMasked: string
+      /** 阶段一快速填入的昵称。 */
+      nickname: string | null
+    }
+
 /**
- * 一键登录/注册：wx.login code + 手机号快速验证 code + 可选昵称 + 邀请码，同一次点按提交。
- * 手机号必填；新用户注册邀请码必填，已注册用户忽略。
+ * 一键登录（两阶段的第一阶段）：wx.login code + 手机号快速验证 code + 可选昵称。
+ * 已注册用户直接返回会话；全新用户返回注册凭证，邀请码在第二阶段提交。
  */
 export function postMiniLoginWithPhone(body: {
   code: string
   phoneCode: string
   nickname?: string
-  inviteCode?: string
 }) {
   return request<unknown>({
     path: '/auth/mini/login-phone',
     method: 'POST',
     data: body,
+  }).then(readMiniLoginOutcome)
+}
+
+/** 注册（两阶段的第二阶段）：注册凭证 + 邀请码，完成建号与邀请绑定。 */
+export function postMiniRegister(body: { registerTicket: string; inviteCode: string }) {
+  return request<unknown>({
+    path: '/auth/mini/register',
+    method: 'POST',
+    data: body,
   }).then(readAuthSession)
+}
+
+function readMiniLoginOutcome(data: unknown): MiniLoginOutcome {
+  const record = asRecord(data)
+  if (record?.status === 'need_register') {
+    const ticket = readString(record.registerTicket)
+    if (!ticket) throw new ApiError('注册凭证无效，请重新登录')
+    return {
+      status: 'need_register',
+      registerTicket: ticket,
+      phoneMasked: readString(record.phoneMasked),
+      nickname: typeof record.nickname === 'string' && record.nickname ? record.nickname : null,
+    }
+  }
+  return { status: 'ok', session: readAuthSession(data) }
 }
 
 /**
