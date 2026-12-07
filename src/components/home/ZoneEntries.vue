@@ -2,12 +2,10 @@
 import { computed } from 'vue'
 import EntryArt from '@/components/visual/EntryArt.vue'
 import { openPage, routes } from '@/navigation/routes'
-import type { CofounderEntry } from '@/types/cofounder'
 import type { WelfareEntry } from '@/types/welfare'
 
 const props = defineProps<{
   welfareEntry?: WelfareEntry | null
-  cofounderEntry?: CofounderEntry | null
 }>()
 
 const entries = computed(() => [
@@ -18,14 +16,6 @@ const entries = computed(() => [
     title: '福利专场',
     desc: props.welfareEntry?.copy ?? '',
     imageUrl: props.welfareEntry?.imageUrl ?? null,
-  },
-  {
-    key: 'cofounder' as const,
-    url: routes.founder,
-    kicker: '名额招募',
-    title: '联合创始人',
-    desc: props.cofounderEntry?.copy ?? '',
-    imageUrl: props.cofounderEntry?.imageUrls[0] ?? null,
   },
   {
     key: 'startup' as const,

@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const props = defineProps<{ kind: 'welfare' | 'cofounder' | 'startup'; imageUrl?: string | null }>()
+const props = defineProps<{ kind: 'welfare' | 'startup'; imageUrl?: string | null }>()
 
-/** 三种专区插画的静态 PNG（scripts/gen-icons.mjs 生成）。 */
+/** 专区插画的静态 PNG（scripts/gen-icons.mjs 生成）。 */
 const ART_BY_KIND: Record<string, string> = {
   welfare: '/static/icons/entry-welfare.png',
-  cofounder: '/static/icons/entry-cofounder.png',
   startup: '/static/icons/entry-startup.png',
 }
 

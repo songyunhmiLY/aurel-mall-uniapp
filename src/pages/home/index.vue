@@ -4,7 +4,6 @@ import { computed, ref, watch } from 'vue'
 import { fetchHomeArticles, fetchHomeBanners, fetchHomeTickers } from '@/api/home'
 import { fetchProducts } from '@/api/product'
 import { walletAccount } from '@/api/wallet'
-import { fetchCofounderPage } from '@/api/cofounder'
 import { fetchWelfareEntry } from '@/api/welfare'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import HomeBanner from '@/components/home/HomeBanner.vue'
@@ -19,7 +18,6 @@ import { useMessageStore } from '@/stores/messages'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
 import type { HomeArticleSummary, HomeBanner as HomeBannerItem, HomeTicker } from '@/types/home'
-import type { CofounderEntry } from '@/types/cofounder'
 import type { ProductView } from '@/types/product'
 import type { WelfareEntry } from '@/types/welfare'
 
@@ -36,7 +34,6 @@ const articlePage = ref(1)
 const articlePageSize = ref(20)
 const articlesLoading = ref(false)
 const welfareEntry = ref<WelfareEntry | null>(null)
-const cofounderEntry = ref<CofounderEntry | null>(null)
 let homeSeq = 0
 const hello = computed(() => greetingName(user.nickname || preview.profile.name || '朋友'))
 const hasMoreArticles = computed(
@@ -61,7 +58,6 @@ function refreshSignedIn() {
   void messages.refresh()
   void loadProducts()
   void loadWelfareEntry()
-  void loadCofounderEntry()
   void loadHomeContent()
 }
 
@@ -155,14 +151,6 @@ async function loadWelfareEntry() {
   }
 }
 
-async function loadCofounderEntry() {
-  try {
-    cofounderEntry.value = (await fetchCofounderPage()).entry
-  } catch {
-    // 读取失败时保留上一次的入口。还没有读到过时，卡片不展示配置文案和图片。
-  }
-}
-
 onShow(() => {
   refreshSignedIn()
 })
@@ -210,7 +198,7 @@ watch(
     </view>
     <HomeBanner :items="banners" />
     <HomeMarquee :items="tickers" />
-    <ZoneEntries :welfare-entry="welfareEntry" :cofounder-entry="cofounderEntry" />
+    <ZoneEntries :welfare-entry="welfareEntry" />
     <HomeShopFeed :products="products" />
     <KnowledgeList
       :items="articles"
