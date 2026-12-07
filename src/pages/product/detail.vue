@@ -126,8 +126,8 @@ function buyNow() {
 function joinMember() {
   uni.showModal({
     title: '会员专享',
-    content: '该产品只有会员才能下单。在创业专区完成一笔购买即可成为会员。',
-    confirmText: '去创业专区',
+    content: '该产品只有会员才能下单。在甄选专区完成一笔购买即可成为会员。',
+    confirmText: '去甄选专区',
     cancelText: '再看看',
     success(result) {
       if (result.confirm) openPage(routes.shop)
@@ -167,7 +167,7 @@ function joinMember() {
         <ProductArt v-else tone="slate" size="hero" />
         <view v-if="gallery.length > 1" class="art-index">{{ galleryIndex + 1 }}/{{ gallery.length }}</view>
         <text class="zone-badge zone-badge--float" :class="`is-${product.zone}`">{{
-          product.zone === 'startup' ? '创业专区' : '会员专享'
+          product.zone === 'startup' ? '甄选专区' : '会员专享'
         }}</text>
       </view>
       <view class="detail-body">
@@ -186,10 +186,10 @@ function joinMember() {
           >价格与 PV 分别展示。100 分 PV 等于 1 PV，不是售价。</text
         >
         <text v-if="isMall && !preview.canBuyMall" class="hint mt-8"
-          >会员商城商品仅会员可下单。创业专区商品注册用户即可下单。</text
+          >会员商城商品仅会员可下单。甄选专区商品注册用户即可下单。</text
         >
         <text v-if="!isMall" class="hint mt-8"
-          >创业专区按锁定单价售卖，付款成功后即可成为会员。</text
+          >甄选专区按锁定单价售卖，付款成功后即可成为会员。</text
         >
         <text v-if="product.subtitle" class="detail-desc">{{ product.subtitle }}</text>
         <!-- 富文本详情：后端写入时已做白名单净化；纯文本旧内容走普通文本渲染 -->
@@ -202,7 +202,7 @@ function joinMember() {
           <text class="t-14">购买数量</text>
           <QtyStepper :qty="qty" @change="change" />
         </view>
-        <view v-if="!isMall" class="notice mt-16">创业专区订单付款后不可退单。</view>
+        <view v-if="!isMall" class="notice mt-16">甄选专区订单付款后不可退单。</view>
       </view>
     </template>
     <template v-if="product && !errorText" #footer>

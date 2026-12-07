@@ -31,7 +31,7 @@ const entries = computed(() => [
     key: 'startup' as const,
     url: routes.shop,
     kicker: '成为会员',
-    title: '创业专区',
+    title: '甄选专区',
     desc: '高新科技研发的创新型药物，固定单价。付款成功后即可成为会员。',
     imageUrl: null,
   },

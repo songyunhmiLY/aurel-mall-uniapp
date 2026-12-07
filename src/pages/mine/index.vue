@@ -131,7 +131,7 @@ function editNickname() {
       </view>
       <view v-if="!preview.isMember" class="mt-16">
         <view class="btn btn-gold btn-block hit" @click="openPage(routes.shop)"
-          >前往创业专区，成为会员</view
+          >前往甄选专区，成为会员</view
         >
       </view>
     </view>

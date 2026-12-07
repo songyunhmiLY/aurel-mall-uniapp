@@ -13,12 +13,12 @@ const accounts: { key: WalletType; label: string; hint: string }[] = [
   {
     key: 'points',
     label: '积分账户',
-    hint: '只参与创业专区。账户只支付锁定单价的整数倍，零头留在账户里。',
+    hint: '只参与甄选专区。账户只支付锁定单价的整数倍，零头留在账户里。',
   },
   {
     key: 'withdrawable',
     label: '可提现账户',
-    hint: '创业专区和会员商城都会按固定顺序使用。提现由工作人员审核后打款。',
+    hint: '甄选专区和会员商城都会按固定顺序使用。提现由工作人员审核后打款。',
   },
   {
     key: 'consumption',

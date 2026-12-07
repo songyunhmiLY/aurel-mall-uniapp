@@ -48,7 +48,7 @@ function availableText(key: 'points' | 'withdrawable' | 'consumption'): string {
   return formatFen(walletAccount(wallets.balances, key).availableFen)
 }
 const sub = computed(() =>
-  preview.isMember ? '会员专区与创业专区，好物一起逛' : '创业专区商品注册用户即可下单',
+  preview.isMember ? '会员专区与甄选专区，好物一起逛' : '甄选专区商品注册用户即可下单',
 )
 
 function refreshSignedIn() {
@@ -190,7 +190,7 @@ watch(
       <text class="home-sub">{{ sub }}</text>
       <view class="home-search hit" @click="goMallSearch">
         <text class="hs-ico">搜</text>
-        <text class="hs-ph">搜索商品，创业专区固定单价</text>
+        <text class="hs-ph">搜索商品，甄选专区固定单价</text>
         <text class="hs-go">搜索</text>
       </view>
       <view class="asset-strip hit" @click="openPage(routes.wallet)">

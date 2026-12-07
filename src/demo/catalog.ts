@@ -144,7 +144,7 @@ export interface DemoOrder {
 export const demoOrders: DemoOrder[] = [
   {
     id: 'S20261111-04',
-    typeName: '创业专区',
+    typeName: '甄选专区',
     status: 'shipped',
     statusName: '待收货',
     createdAt: '2026-11-11 16:02',

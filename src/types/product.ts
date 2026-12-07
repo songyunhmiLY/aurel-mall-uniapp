@@ -1,6 +1,6 @@
 export type ProductZone = 'startup' | 'mall'
 
-/** 商品列表的筛选项：不传或 all 表示创业专区与会员商城混排。 */
+/** 商品列表的筛选项：不传或 all 表示甄选专区与会员商城混排。 */
 export type ProductZoneFilter = ProductZone | 'all'
 
 /** 用户商品接口的字段。金额都是分；商城 PV 也按分，100 = 1 PV。 */

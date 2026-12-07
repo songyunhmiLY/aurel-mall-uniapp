@@ -43,7 +43,7 @@ function openDetail(id: string) {
 </script>
 
 <template>
-  <AppFrame :title="zone === 'startup' ? '创业专区' : '商品'" :show-cart="zone === 'mall'">
+  <AppFrame :title="zone === 'startup' ? '甄选专区' : '商品'" :show-cart="zone === 'mall'">
     <view v-if="errorText" class="empty">
       <view class="empty__title">暂时无法加载</view>
       <view class="empty__text">{{ errorText }}</view>

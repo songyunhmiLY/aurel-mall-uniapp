@@ -95,7 +95,7 @@ function goCheckout() {
 </script>
 
 <template>
-  <AppFrame title="创业专区">
+  <AppFrame title="甄选专区">
     <view v-if="notice" class="pad">
       <view class="notice notice-ink">{{ notice }}</view>
     </view>

@@ -25,7 +25,7 @@ function checkout() {
     <view v-if="cart.items.length === 0" class="empty">
       <view class="empty__title">购物车是空的</view>
       <view class="empty__text"
-        >购物车只装会员商城商品，可合并为一笔订单结算。创业专区商品在专区页勾选多件后直接下单。</view
+        >购物车只装会员商城商品，可合并为一笔订单结算。甄选专区商品在专区页勾选多件后直接下单。</view
       >
       <view class="btn btn-primary hit" @click="openPage(routes.mall)">去逛逛</view>
     </view>

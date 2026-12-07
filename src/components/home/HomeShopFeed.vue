@@ -9,7 +9,7 @@ const props = defineProps<{ products: ProductView[] }>()
 
 /**
  * 首页商品来自管理端勾选了「首页展示」的商品，不再截断。
- * 创业专区单独横滑一段，全部好物按商城配置的混排顺序展示。
+ * 甄选专区单独横滑一段，全部好物按商城配置的混排顺序展示。
  */
 const startup = computed(() => props.products.filter((item) => item.zone === 'startup'))
 const feed = computed(() => props.products)
@@ -31,7 +31,7 @@ function openMall() {
   <view v-if="startup.length" class="home-block">
     <view class="hb-head">
       <view class="hb-head__main">
-        <text class="hb-title">创业专区</text>
+        <text class="hb-title">甄选专区</text>
         <text class="hb-sub">固定单价 ¥{{ unitPrice }} · 购买即成为会员</text>
       </view>
       <text class="hb-more hit" @click="openPage(routes.shop)">全部 ›</text>
@@ -42,7 +42,7 @@ function openMall() {
           <view class="sr-art">
             <image v-if="item.coverUrl" class="prod-cover" :src="item.coverUrl" mode="aspectFill" />
             <ProductArt v-else tone="olive" />
-            <text class="zone-badge is-startup">创业专区</text>
+            <text class="zone-badge is-startup">甄选专区</text>
           </view>
           <text class="sr-name">{{ item.name }}</text>
           <text class="sr-price"><text class="yen">¥</text>{{ money(item.priceFen / 100) }}</text>
@@ -55,7 +55,7 @@ function openMall() {
     <view class="hb-head">
       <view class="hb-head__main">
         <text class="hb-title">全部好物</text>
-        <text class="hb-sub">创业专区与会员商城一起逛</text>
+        <text class="hb-sub">甄选专区与会员商城一起逛</text>
       </view>
       <text class="hb-more hit" @click="openMall">进商城 ›</text>
     </view>
@@ -65,7 +65,7 @@ function openMall() {
           <image v-if="item.coverUrl" class="prod-cover" :src="item.coverUrl" mode="aspectFill" />
           <ProductArt v-else :tone="item.zone === 'startup' ? 'olive' : 'slate'" />
           <text class="zone-badge" :class="`is-${item.zone}`">{{
-            item.zone === 'startup' ? '创业专区' : '会员专享'
+            item.zone === 'startup' ? '甄选专区' : '会员专享'
           }}</text>
         </view>
         <view class="pt-body">

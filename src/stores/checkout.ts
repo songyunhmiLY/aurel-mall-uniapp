@@ -17,7 +17,7 @@ interface Selection {
 const EXPIRE_MS = 2 * 60 * 60 * 1000
 
 /**
- * 创业专区的多选下单清单。
+ * 甄选专区的多选下单清单。
  * 创业商品不进购物车（购物车只装会员商城商品），所以选好后临时存在这里，结算页取一次就清空。
  */
 export const useCheckoutStore = defineStore('checkout', () => {

@@ -50,8 +50,8 @@ function copyText2() {
     <LockPanel
       v-else-if="!shareCode"
       title="还没有邀请码"
-      text="邀请码在创业专区订单支付成功后发放。填写他人的邀请码不会把自己变成会员，登录也不会自动绑定邀请人。"
-      action="前往创业专区"
+      text="邀请码在甄选专区订单支付成功后发放。填写他人的邀请码不会把自己变成会员，登录也不会自动绑定邀请人。"
+      action="前往甄选专区"
       @action="openPage(routes.shop)"
     />
     <view v-else class="pad">
@@ -80,7 +80,7 @@ function copyText2() {
         <view class="btn btn-block hit" @click="copyText2">复制邀请文字</view>
       </view>
       <view class="invite-note">
-        邀请码只用于关联邀请关系：下级在创业专区支付成功并入座后，订单才会计入你的市场业绩。
+        邀请码只用于关联邀请关系：下级在甄选专区支付成功并入座后，订单才会计入你的市场业绩。
       </view>
     </view>
   </AppFrame>

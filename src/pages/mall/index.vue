@@ -30,7 +30,7 @@ const visible = computed(() => {
   const text = keyword.value.trim().toLowerCase()
   const picked = category.value
   return products.value.filter((item) => {
-    // 分类只筛会员商城商品。创业专区商品没有分类，选了分类也留在列表里。
+    // 分类只筛会员商城商品。甄选专区商品没有分类，选了分类也留在列表里。
     if (picked !== '全部' && item.zone === 'mall' && item.categoryName !== picked) return false
     if (!text) return true
     return `${item.name} ${item.subtitle}`.toLowerCase().includes(text)
@@ -97,7 +97,7 @@ function clearSearch() {
     <template v-else>
       <view class="mall-stat">
         <text class="mst-main">{{ visible.length }} 件好物</text>
-        <text v-if="startupCount" class="mst-sub">含创业专区 {{ startupCount }} 件 · 固定单价</text>
+        <text v-if="startupCount" class="mst-sub">含甄选专区 {{ startupCount }} 件 · 固定单价</text>
       </view>
       <view v-if="categories.length > 1" class="cats">
         <view
@@ -125,7 +125,7 @@ function clearSearch() {
             <image v-if="item.coverUrl" class="prod-cover" :src="item.coverUrl" mode="aspectFill" />
             <ProductArt v-else tone="slate" />
             <text class="zone-badge" :class="`is-${item.zone}`">{{
-              item.zone === 'startup' ? '创业专区' : '会员专享'
+              item.zone === 'startup' ? '甄选专区' : '会员专享'
             }}</text>
           </view>
           <view class="pt-body">

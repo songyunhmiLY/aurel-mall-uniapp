@@ -31,7 +31,7 @@ let flight: Promise<SubscribeTemplate[] | null> | null = null
 
 /**
  * 支付时一并申请的模板：支付成功、发货通知，加上账户入账。
- * 创业专区还有幸运返还。微信要求授权发生在用户点击里，所以只能在这个时点一起问。
+ * 甄选专区还有幸运返还。微信要求授权发生在用户点击里，所以只能在这个时点一起问。
  */
 export function paymentSubscribeEvents(zone: OrderZone): SubscribeEvent[] {
   if (zone === 'startup') {

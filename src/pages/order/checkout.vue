@@ -35,7 +35,7 @@ const pending = ref(false)
 const errorText = ref('')
 const invitePrompt = ref(false)
 const fromCart = ref(false)
-/** 创业专区在专区页勾选多件后进来，商品清单来自临时选择。 */
+/** 甄选专区在专区页勾选多件后进来，商品清单来自临时选择。 */
 const fromSelection = ref(false)
 
 const goodsFen = computed(() =>
@@ -164,7 +164,7 @@ async function submit() {
       <view v-if="errorText" class="notice mt-12">{{ errorText }}</view>
       <view v-if="invitePrompt" class="mt-12">
         <text class="hint"
-          >登录不会自动绑定邀请人。请填写一名未停用会员的 6 位邀请码后再下创业专区订单。</text
+          >登录不会自动绑定邀请人。请填写一名未停用会员的 6 位邀请码后再下甄选专区订单。</text
         >
         <view class="btn btn-gold btn-block mt-12 hit" @click="openPage(routes.register)"
           >填写邀请码</view

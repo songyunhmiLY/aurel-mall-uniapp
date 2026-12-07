@@ -11,7 +11,7 @@ export interface ProductListOptions {
 
 /**
  * GET /catalog/products?zone=startup|mall|all&home=1
- * 不传 zone 或传 all 时，创业专区与会员商城商品混排返回，顺序由管理端配置。
+ * 不传 zone 或传 all 时，甄选专区与会员商城商品混排返回，顺序由管理端配置。
  * GET /catalog/products/:id
  * 列表 data 是 { items, total, page, pageSize }。金额字段是分。
  * 商城只有这一份列表，一次分页拉尽，不做滚动加载。

@@ -1,7 +1,7 @@
 import type { OrderStatus, OrderZone } from '@/types/order'
 
 export function zoneLabel(zone: OrderZone): string {
-  return zone === 'startup' ? '创业专区' : '会员商城'
+  return zone === 'startup' ? '甄选专区' : '会员商城'
 }
 
 export function statusLabel(status: OrderStatus): string {

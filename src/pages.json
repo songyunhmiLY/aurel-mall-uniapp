@@ -18,7 +18,7 @@
     },
     {
       "path": "pages/shop/index",
-      "style": { "navigationBarTitleText": "创业专区", "navigationStyle": "custom" }
+      "style": { "navigationBarTitleText": "甄选专区", "navigationStyle": "custom" }
     },
     {
       "path": "pages/cart/index",
