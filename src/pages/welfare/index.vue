@@ -16,12 +16,20 @@ const pending = ref(false)
 const errorText = ref('')
 let requestId = 0
 
+const canSign = computed(() => Boolean(user.token && status.value?.eligible && !status.value.signedUpToday))
+const buttonText = computed(() => {
+  if (!user.token) return '登录后报名'
+  if (status.value?.signedUpToday) return '今日已报名'
+  return pending.value ? '报名中…' : '立即报名'
+})
 const hint = computed(() => {
+  if (errorText.value) return ''
+  if (!user.token) return '请先登录，登录后可查看报名资格。'
   const current = status.value
-  if (!current || errorText.value) return ''
-  if (current.signedUpToday) return '今日已报名。'
-  if (current.eligible) return '点击即报名。'
-  return ''
+  if (!current) return ''
+  if (current.signedUpToday) return '今日已报名，等待次日结算。'
+  if (!current.eligible) return '您暂不具备福利报名资格，暂时无法报名。'
+  return pending.value ? '正在提交报名，请稍候。' : '点击按钮即可完成今日报名。'
 })
 
 onShow(() => {
@@ -71,9 +79,17 @@ async function sign() {
   } catch (error) {
     if (id !== requestId) return
     const message = sessionErrorMessage(error, '报名未完成')
-    if (message.includes('不具备资格')) {
+    if (message.includes('不具备')) {
       status.value = { eligible: false, signedUpToday: current.signedUpToday }
+    } else {
+      // 资格可能刚刚变化，提交失败后重新读取服务端状态。
+      await fetchWelfareStatus()
+        .then((next) => {
+          if (id === requestId) status.value = next
+        })
+        .catch(() => undefined)
     }
+    if (id !== requestId) return
     errorText.value = message
     uni.showToast({ title: message, icon: 'none' })
   } finally {
@@ -97,8 +113,8 @@ async function sign() {
     <view v-if="!loaded" class="empty">
       <view class="empty__title">正在读取</view>
     </view>
-    <template v-else-if="status">
-      <view class="welfare-status">
+    <template v-else>
+      <view v-if="status" class="welfare-status">
         <view class="ws-row">
           <text>
             <text class="dot-mark" :class="status.eligible ? 'dot-ok' : 'dot-off'" />参与资格
@@ -113,15 +129,12 @@ async function sign() {
         </view>
       </view>
       <view class="pad">
-        <view v-if="status.signedUpToday" class="btn btn-ghost btn-block">已报名</view>
-        <view v-else-if="!status.eligible" class="btn btn-gold btn-block is-disabled">抢红包</view>
-        <view
-          v-else
-          class="btn btn-gold btn-block"
-          :class="pending ? 'is-disabled' : 'hit'"
+        <button
+          class="btn btn-gold btn-block welfare-signup"
+          :class="user.token && !canSign ? 'is-disabled' : ''"
+          :disabled="Boolean(user.token) && (!canSign || pending)"
           @click="sign"
-          >抢红包</view
-        >
+        >{{ buttonText }}</button>
         <text v-if="hint" class="hint center mt-12">{{ hint }}</text>
       </view>
     </template>

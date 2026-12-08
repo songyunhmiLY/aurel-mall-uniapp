@@ -2152,6 +2152,16 @@ textarea {
   }
 }
 
+.welfare-signup {
+  border: 0;
+  margin: 0;
+  line-height: 44px;
+}
+
+.welfare-signup::after {
+  border: 0;
+}
+
 .welfare-status {
   margin: 16px;
   background: var(--card);
