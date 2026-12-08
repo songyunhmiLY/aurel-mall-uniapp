@@ -13,10 +13,6 @@ const props = defineProps<{ products: ProductView[] }>()
  */
 const startup = computed(() => props.products.filter((item) => item.zone === 'startup'))
 const feed = computed(() => props.products)
-const unitPrice = computed(() => {
-  const first = startup.value[0]
-  return first ? money(first.priceFen / 100) : ''
-})
 
 function openProduct(item: ProductView) {
   openPage(withQuery(routes.productDetail, { id: item.id, zone: item.zone }))
@@ -30,10 +26,7 @@ function openMall() {
 <template>
   <view v-if="startup.length" class="home-block">
     <view class="hb-head">
-      <view class="hb-head__main">
-        <text class="hb-title">甄选专区</text>
-        <text class="hb-sub">固定单价 ¥{{ unitPrice }} · 购买即成为会员</text>
-      </view>
+      <text class="hb-title">甄选专区</text>
       <text class="hb-more hit" @click="openPage(routes.shop)">全部 ›</text>
     </view>
     <scroll-view class="startup-rail" scroll-x :show-scrollbar="false">
@@ -53,10 +46,7 @@ function openMall() {
 
   <view v-if="feed.length" class="home-block">
     <view class="hb-head">
-      <view class="hb-head__main">
-        <text class="hb-title">全部好物</text>
-        <text class="hb-sub">甄选专区与会员商城一起逛</text>
-      </view>
+      <text class="hb-title">全部好物</text>
       <text class="hb-more hit" @click="openMall">进商城 ›</text>
     </view>
     <view class="prod-grid prod-grid--home">

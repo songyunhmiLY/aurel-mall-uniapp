@@ -26,10 +26,10 @@ export function fetchHomeTickers() {
  * GET /home/articles。已发布的文章、新闻和通知，不含正文。
  * 不传 kind，三种一起返回。未知 kind 会被接口拒绝。
  */
-export function fetchHomeArticles(page = 1, pageSize = ARTICLE_PAGE_SIZE) {
+export function fetchHomeArticles(page = 1, pageSize = ARTICLE_PAGE_SIZE, kind?: HomeArticleKind) {
   return request<unknown>({
     path: '/home/articles',
-    data: { page, pageSize },
+    data: { page, pageSize, ...(kind ? { kind } : {}) },
     withAuth: true,
   }).then(readHomeArticlePage)
 }

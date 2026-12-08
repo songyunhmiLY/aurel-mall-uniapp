@@ -43,7 +43,6 @@ const apps = computed(() => {
     { url: routes.register, label: '填写邀请码', icon: 'invite' },
     { url: routes.invite, label: '邀请好友', icon: 'invite' },
     { url: routes.team, label: '创业团队', icon: 'team' },
-    { url: routes.service, label: '联系客服', icon: 'service' },
     { url: routes.addresses, label: '地址管理', icon: 'pin' },
     { url: routes.paymentAccount, label: '收款设置', icon: 'bank' },
     { url: routes.notices, label: '系统通知', icon: 'bell' },

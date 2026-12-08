@@ -47,46 +47,6 @@
   height: 0;
 }
 
-.status-bar {
-  height: 48px;
-  flex-shrink: 0;
-  background: var(--ink);
-  color: #f3f6f7;
-  display: flex;
-  flex-direction: row;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 0 22px 8px;
-  position: relative;
-}
-
-.status-bar__time {
-  width: 64px;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-.status-bar__island {
-  position: absolute;
-  left: 50%;
-  top: 10px;
-  transform: translateX(-50%);
-  width: 118px;
-  height: 32px;
-  background: #000;
-  border-radius: 20px;
-}
-
-.status-bar__icons {
-  width: 70px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
 .nav-bar {
   height: 44px;
   flex-shrink: 0;
@@ -139,31 +99,6 @@
 /* MP：左侧功能图标与返回键之间的间距 */
 .nav-bar__icon--lead {
   margin-left: 4px;
-}
-
-.nav-capsule {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  height: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f3f6f7;
-}
-
-.nav-capsule__btn {
-  width: 40px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.nav-capsule__div {
-  width: 1px;
-  height: 16px;
-  background: rgba(255, 255, 255, 0.22);
 }
 
 .nav-badge {

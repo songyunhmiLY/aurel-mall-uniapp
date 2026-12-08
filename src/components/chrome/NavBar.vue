@@ -55,15 +55,6 @@ function goNotices() {
         <image class="nav-img" src="/static/icons/nav-cart-f.png" />
         <text v-if="cart.count" class="nav-badge">{{ cart.count }}</text>
       </view>
-      <view v-else class="nav-capsule">
-        <view class="nav-capsule__btn">
-          <image class="nav-img--dots" src="/static/icons/nav-dots-f.png" />
-        </view>
-        <view class="nav-capsule__div" />
-        <view class="nav-capsule__btn">
-          <image class="nav-img--circle" src="/static/icons/nav-circle-f.png" />
-        </view>
-      </view>
     </view>
     <!-- #endif -->
   </view>
@@ -79,17 +70,5 @@ function goNotices() {
 .nav-img--back {
   width: 22px;
   height: 22px;
-}
-
-.nav-img--dots {
-  width: 18px;
-  height: 18px;
-  display: block;
-}
-
-.nav-img--circle {
-  width: 14px;
-  height: 14px;
-  display: block;
 }
 </style>

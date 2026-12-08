@@ -30,6 +30,7 @@ export const routes = {
   checkout: '/pages/order/checkout',
   orderList: '/pages/order/list',
   orderDetail: '/pages/order/detail',
+  articles: '/pages/articles/index',
   articleDetail: '/pages/article/detail',
   service: '/pages/service/index',
   notices: '/pages/notices/index',

@@ -101,6 +101,14 @@
       "style": { "navigationBarTitleText": "订单详情", "navigationStyle": "custom" }
     },
     {
+      "path": "pages/articles/index",
+      "style": {
+        "navigationBarTitleText": "资讯知识",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
       "path": "pages/article/detail",
       "style": { "navigationBarTitleText": "资讯详情", "navigationStyle": "custom" }
     },

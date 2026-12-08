@@ -31,9 +31,6 @@ function onChange(event: { detail?: { current?: number } }) {
       <swiper-item v-for="item in items" :key="item.id">
         <view class="hc-slide hit" @click="openMiniProgramPage(item.pagePath)">
           <image class="hc-photo" :src="item.imageUrl" mode="aspectFill" />
-          <view class="hc-copy">
-            <text class="hc-title">{{ item.title }}</text>
-          </view>
         </view>
       </swiper-item>
     </swiper>
