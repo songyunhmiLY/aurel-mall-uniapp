@@ -93,6 +93,61 @@ function readMiniLoginOutcome(data: unknown): MiniLoginOutcome {
   return { status: 'ok', session: readAuthSession(data) }
 }
 
+/** H5 短信登录两阶段结果：ok 直接拿到会话；need_register 就地填邀请码完成注册。 */
+export type SmsLoginOutcome =
+  | { status: 'ok'; session: AuthSession }
+  | {
+      status: 'need_register'
+      registerTicket: string
+      /** 阶段一已验证的手机号（打码展示）。 */
+      phoneMasked: string
+    }
+
+/** 发送短信验证码。只返回倒计时秒数，不返回验证码本身。 */
+export function postSmsCode(body: { phone: string }) {
+  return request<{ expiresInSeconds: number }>({
+    path: '/auth/sms/code',
+    method: 'POST',
+    data: body,
+  })
+}
+
+/**
+ * H5 短信登录（第一阶段）：手机号 + 验证码 + 昵称。
+ * 已注册用户直接返回会话；未注册用户返回注册凭证，在同一页面填邀请码完成注册，
+ * 验证码不用重新获取。
+ */
+export function postSmsLogin(body: { phone: string; code: string; nickname: string }) {
+  return request<unknown>({
+    path: '/auth/sms/login',
+    method: 'POST',
+    data: body,
+  }).then(readSmsLoginOutcome)
+}
+
+/** H5 短信注册（第二阶段）：注册凭证 + 邀请码，完成建号与邀请绑定。 */
+export function postSmsRegister(body: { registerTicket: string; inviteCode: string }) {
+  return request<unknown>({
+    path: '/auth/sms/register',
+    method: 'POST',
+    data: body,
+  }).then(readAuthSession)
+}
+
+function readSmsLoginOutcome(data: unknown): SmsLoginOutcome {
+  const record = asRecord(data)
+  if (record?.status === 'need_register') {
+    const ticket = readString(record.registerTicket)
+    if (!ticket) throw new ApiError('注册凭证无效，请重新登录')
+    return {
+      status: 'need_register',
+      registerTicket: ticket,
+      phoneMasked: readString(record.phoneMasked),
+    }
+  }
+  return { status: 'ok', session: readAuthSession(data) }
+}
+
 /**
  * 已有会话后提交手机号快速验证的 code。
  * body 与小程序登录一样只有 code，号码不是登录键。
