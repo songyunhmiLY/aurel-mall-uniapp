@@ -100,6 +100,29 @@ async function sign() {
 
 <template>
   <AppFrame title="福利专场">
+    <view v-if="loaded && status" class="welfare-status">
+      <view class="ws-row">
+        <text>
+          <text class="dot-mark" :class="status.eligible ? 'dot-ok' : 'dot-off'" />参与资格
+        </text>
+        <text class="fw-6">{{ status.eligible ? '已具备' : '不具备资格' }}</text>
+      </view>
+      <view class="ws-row">
+        <text>
+          <text class="dot-mark" :class="status.signedUpToday ? 'dot-gold' : 'dot-off'" />当天报名
+        </text>
+        <text class="fw-6">{{ status.signedUpToday ? '已报名' : '未报名' }}</text>
+      </view>
+    </view>
+    <view v-if="loaded && status" class="pad welfare-action">
+      <button
+        class="btn btn-gold btn-block welfare-signup"
+        :class="!canSign ? 'is-disabled' : ''"
+        :disabled="!canSign || pending"
+        @click="sign"
+      >{{ buttonText }}</button>
+      <text v-if="hint" class="hint center mt-12">{{ hint }}</text>
+    </view>
     <image v-if="entry?.imageUrl" class="welfare-cover" :src="entry.imageUrl" mode="aspectFill" />
     <view class="welfare-hero">
       <text class="home-kicker">WELFARE</text>
@@ -113,30 +136,5 @@ async function sign() {
     <view v-if="!loaded" class="empty">
       <view class="empty__title">正在读取</view>
     </view>
-    <template v-else>
-      <view v-if="status" class="welfare-status">
-        <view class="ws-row">
-          <text>
-            <text class="dot-mark" :class="status.eligible ? 'dot-ok' : 'dot-off'" />参与资格
-          </text>
-          <text class="fw-6">{{ status.eligible ? '已具备' : '不具备资格' }}</text>
-        </view>
-        <view class="ws-row">
-          <text>
-            <text class="dot-mark" :class="status.signedUpToday ? 'dot-gold' : 'dot-off'" />当天报名
-          </text>
-          <text class="fw-6">{{ status.signedUpToday ? '已报名' : '未报名' }}</text>
-        </view>
-      </view>
-      <view class="pad">
-        <button
-          class="btn btn-gold btn-block welfare-signup"
-          :class="!canSign ? 'is-disabled' : ''"
-          :disabled="!canSign || pending"
-          @click="sign"
-        >{{ buttonText }}</button>
-        <text v-if="hint" class="hint center mt-12">{{ hint }}</text>
-      </view>
-    </template>
   </AppFrame>
 </template>
