@@ -1,14 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { openPage, routes, type TabKey } from '@/navigation/routes'
+import { useUserStore } from '@/stores/user'
 
 defineProps<{ current: TabKey }>()
 
-const items: { key: TabKey; label: string; url: string }[] = [
+const user = useUserStore()
+
+const allItems: { key: TabKey; label: string; url: string; auth?: boolean }[] = [
   { key: 'home', label: '首页', url: routes.home },
   { key: 'mall', label: '商城', url: routes.mall },
-  { key: 'wallet', label: '钱包', url: routes.wallet },
+  { key: 'wallet', label: '钱包', url: routes.wallet, auth: true },
   { key: 'mine', label: '我的', url: routes.mine },
 ]
+
+// 游客不展示钱包入口；登录后完整显示。
+const items = computed(() => allItems.filter((item) => !item.auth || !!user.token))
 </script>
 
 <template>

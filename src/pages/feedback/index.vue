@@ -15,7 +15,7 @@ function submit() {
 </script>
 
 <template>
-  <AppFrame title="我要反馈">
+  <AppFrame auth title="我要反馈">
     <view class="pad">
       <view class="field">
         <text class="field__label">反馈内容</text>

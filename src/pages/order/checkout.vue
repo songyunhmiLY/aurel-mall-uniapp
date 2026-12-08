@@ -154,7 +154,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppFrame title="确认订单">
+  <AppFrame auth title="确认订单">
     <view v-if="!loaded" class="empty">
       <view class="empty__title">正在准备订单</view>
     </view>

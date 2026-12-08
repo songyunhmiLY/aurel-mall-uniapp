@@ -45,7 +45,7 @@ async function load() {
 </script>
 
 <template>
-  <AppFrame title="提现详情">
+  <AppFrame auth title="提现详情">
     <view v-if="!loaded" class="empty">
       <view class="empty__title">正在读取提现申请</view>
     </view>

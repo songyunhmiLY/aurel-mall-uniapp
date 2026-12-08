@@ -82,7 +82,7 @@ async function save() {
 </script>
 
 <template>
-  <AppFrame title="收款账户">
+  <AppFrame auth title="收款账户">
     <view class="pad">
       <text class="hint mb-12"
         >填写开户名、开户银行、银行卡号和开户支行。银行卡号为 8 到 30 位数字。</text

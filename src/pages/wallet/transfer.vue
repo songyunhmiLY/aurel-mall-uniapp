@@ -119,7 +119,7 @@ function backToEdit() {
 </script>
 
 <template>
-  <AppFrame title="消费划转">
+  <AppFrame auth title="消费划转">
     <view class="pad">
       <view v-if="!preview.isMember" class="notice">非会员不能划转</view>
       <template v-else>

@@ -48,7 +48,7 @@ async function load(nextPage: number, append: boolean) {
 </script>
 
 <template>
-  <AppFrame title="提现记录">
+  <AppFrame auth title="提现记录">
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>
     </view>

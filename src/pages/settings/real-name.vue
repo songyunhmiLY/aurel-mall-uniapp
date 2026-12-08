@@ -65,7 +65,7 @@ async function save() {
 </script>
 
 <template>
-  <AppFrame title="实名认证">
+  <AppFrame auth title="实名认证">
     <view class="pad">
       <view v-if="verified" class="notice notice-ok">已完成实名认证</view>
       <text v-else class="hint">填写姓名、身份证号和手机号。不需要上传证件照。</text>

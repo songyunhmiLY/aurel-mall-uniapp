@@ -3,6 +3,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { fetchWelfareEntry, fetchWelfareStatus, signupWelfare } from '@/api/welfare'
 import { sessionErrorMessage } from '@/auth/account-session'
+import { ensureLogin } from '@/auth/require-login'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { useUserStore } from '@/stores/user'
 import type { WelfareEntry, WelfareStatus } from '@/types/welfare'
@@ -24,7 +25,6 @@ const hint = computed(() => {
 })
 
 onShow(() => {
-  if (!user.token) return
   void load()
 })
 
@@ -32,13 +32,17 @@ async function load() {
   const id = ++requestId
   errorText.value = ''
   try {
-    const [nextStatus, nextEntry] = await Promise.all([
-      fetchWelfareStatus(),
-      fetchWelfareEntry().catch(() => null),
-    ])
+    // 入口文案是公开的，游客也能看；报名资格需要登录后才读取。
+    const nextEntry = await fetchWelfareEntry().catch(() => null)
+    if (id !== requestId) return
+    if (nextEntry) entry.value = nextEntry
+    if (!user.token) {
+      loaded.value = true
+      return
+    }
+    const nextStatus = await fetchWelfareStatus()
     if (id !== requestId) return
     status.value = nextStatus
-    if (nextEntry) entry.value = nextEntry
   } catch (error) {
     if (id !== requestId) return
     status.value = null
@@ -49,6 +53,11 @@ async function load() {
 }
 
 async function sign() {
+  // 报名是账户行为：游客先登录，登录后回跳本页继续。
+  if (!user.token) {
+    ensureLogin()
+    return
+  }
   const current = status.value
   if (pending.value || !current?.eligible || current.signedUpToday) return
   pending.value = true

@@ -40,7 +40,7 @@ async function load() {
 </script>
 
 <template>
-  <AppFrame title="创业团队">
+  <AppFrame auth title="创业团队">
     <view v-if="loading && !overview" class="pad skeleton-stack">
       <SkeletonCard variant="profile" />
       <SkeletonCard variant="metrics" />

@@ -11,6 +11,7 @@ import AppFrame from '@/components/chrome/AppFrame.vue'
 import MineIcon from '@/components/mine/MineIcon.vue'
 import CodeMark from '@/components/visual/CodeMark.vue'
 import { copyText, formatFen } from '@/demo/format'
+import { ensureLogin } from '@/auth/require-login'
 import { isMpWeixin } from '@/platform/mp-weixin'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
@@ -70,7 +71,13 @@ onShow(() => {
 })
 
 function openOrders(status: string) {
+  if (!ensureLogin()) return
   openPage(withQuery(routes.orderList, { status }))
+}
+
+/** 钱包资产入口：游客先登录，登录后回跳钱包页。 */
+function openWallet() {
+  if (ensureLogin()) openPage(routes.wallet)
 }
 
 /** 点击昵称弹窗修改（微信端 showModal editable；默认「微信用户」时清空引导填写）。 */
@@ -104,8 +111,8 @@ function editNickname() {
       <view class="mine-top">
         <view class="avatar">{{ user.avatarText }}</view>
         <view class="flex-1">
-          <view class="hit nickname-line" @click="editNickname">
-            <text class="t-20 fw-6">{{ user.nickname || '访客' }}</text>
+          <view class="hit nickname-line" @click="user.token ? editNickname() : ensureLogin()">
+            <text class="t-20 fw-6">{{ user.token ? user.nickname || '用户' : '游客' }}</text>
             <text v-if="isMpWeixin && user.token" class="muted-2 t-12">✎</text>
           </view>
           <view class="mine-phoneline">
@@ -114,7 +121,7 @@ function editNickname() {
           </view>
           <view class="mine-idline">
             <text class="tag" :class="{ 'tag-gold': preview.isMember }">
-              {{ preview.isMember ? '会员' : '尚未成为会员' }}
+              {{ !user.token ? '游客' : preview.isMember ? '会员' : '尚未成为会员' }}
             </text>
             <template v-if="user.userId">
               <text class="mid-id"
@@ -137,15 +144,15 @@ function editNickname() {
     </view>
     <view class="mine-sheet">
       <view class="card asset-mini">
-        <view class="hit" @click="openPage(routes.wallet)">
+        <view class="hit" @click="openWallet">
           <text class="am-lab">积分</text>
           <text class="am-num">{{ availableText('points') }}</text>
         </view>
-        <view class="hit" @click="openPage(routes.wallet)">
+        <view class="hit" @click="openWallet">
           <text class="am-lab">提现</text>
           <text class="am-num">{{ availableText('withdrawable') }}</text>
         </view>
-        <view class="hit" @click="openPage(routes.wallet)">
+        <view class="hit" @click="openWallet">
           <text class="am-lab">消费</text>
           <text class="am-num">{{ availableText('consumption') }}</text>
         </view>

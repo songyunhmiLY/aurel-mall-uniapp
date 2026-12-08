@@ -74,7 +74,7 @@ async function useSubject(subject: PreviewSubject) {
 </script>
 
 <template>
-  <AppFrame title="设置">
+  <AppFrame auth title="设置">
     <view class="pad">
       <view class="list-group">
         <view class="list-cell">

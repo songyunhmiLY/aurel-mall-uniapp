@@ -43,7 +43,7 @@ function copyText2() {
 </script>
 
 <template>
-  <AppFrame title="邀请好友">
+  <AppFrame auth title="邀请好友">
     <view v-if="refreshing && !shareCode" class="pad skeleton-stack">
       <SkeletonCard variant="metrics" />
     </view>

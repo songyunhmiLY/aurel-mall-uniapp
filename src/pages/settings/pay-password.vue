@@ -55,7 +55,7 @@ async function save() {
 </script>
 
 <template>
-  <AppFrame title="支付密码设置">
+  <AppFrame auth title="支付密码设置">
     <view class="pad">
       <text class="hint mb-12">
         支付密码只在确认消费划转时使用。长度为 6 到 64 位，不能包含空格。设置后不能在这里修改。

@@ -66,7 +66,7 @@ async function load(nextPage: number, append: boolean) {
 </script>
 
 <template>
-  <AppFrame title="我的订单">
+  <AppFrame auth title="我的订单">
     <view class="status-filters">
       <text
         v-for="item in filters"

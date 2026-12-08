@@ -41,7 +41,7 @@ function openLedger(walletType: WalletType) {
 </script>
 
 <template>
-  <AppFrame title="钱包" tab="wallet">
+  <AppFrame title="钱包" tab="wallet" auth>
     <view class="wallet-head">
       <text class="wh-kicker">WALLET</text>
       <view v-if="wallets.errorText" class="notice mt-12">{{ wallets.errorText }}</view>

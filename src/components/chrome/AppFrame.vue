@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import LockPanel from '@/components/common/LockPanel.vue'
-import { openPage, routes, type TabKey } from '@/navigation/routes'
-import { usePreviewStore } from '@/stores/preview'
+import { computed, onMounted, ref, watch } from 'vue'
+import { ensureLogin } from '@/auth/require-login'
+import type { TabKey } from '@/navigation/routes'
+import { useUserStore } from '@/stores/user'
 import NavBar from './NavBar.vue'
 import StatusBar from './StatusBar.vue'
 import TabBar from './TabBar.vue'
@@ -15,7 +15,10 @@ const props = withDefaults(
     ink?: boolean
     showCart?: boolean
     bell?: boolean
+    /** 兼容旧调用：游客是否可进。现在默认可浏览，仅作保留不再参与锁定。 */
     guestOk?: boolean
+    /** 需要登录才能访问：游客进入时跳登录页，登录后回跳本页。 */
+    auth?: boolean
   }>(),
   {
     tab: '',
@@ -24,12 +27,25 @@ const props = withDefaults(
     showCart: false,
     bell: false,
     guestOk: false,
+    auth: false,
   },
 )
 
-const preview = usePreviewStore()
+const user = useUserStore()
 const showBack = computed(() => (props.back == null ? !props.tab : props.back))
-const locked = computed(() => !props.guestOk && !preview.loggedIn)
+
+// 需要认证的页面：进入时（或令牌被清空时）统一引导登录。
+// 用一个惰性标记避免「登录后回跳本页」时因 watch 再次触发跳登录。
+function guardAuth() {
+  if (props.auth && !user.token) ensureLogin()
+}
+onMounted(guardAuth)
+watch(
+  () => user.token,
+  (token) => {
+    if (props.auth && !token) ensureLogin()
+  },
+)
 
 // 小程序端全局 navigationStyle=custom，系统状态栏悬浮在内容上；
 // 用一条与导航栏同色的深色占位条让出状态栏高度，系统状态栏文字/图标
@@ -43,10 +59,6 @@ try {
   statusBarHeight.value = 0
 }
 // #endif
-
-function goLogin() {
-  openPage(routes.login)
-}
 </script>
 
 <template>
@@ -63,21 +75,11 @@ function goLogin() {
     <!-- #endif -->
     <NavBar :title="title" :back="showBack" :show-cart="showCart" :show-bell="bell" />
     <view class="frame__body">
-      <view v-if="locked && preview.entering" class="empty">
-        <view class="empty__title">正在进入预览</view>
-      </view>
-      <LockPanel
-        v-else-if="locked"
-        title="请先登录"
-        text="登录后即可查看首页、商城、钱包与个人中心。"
-        action="去登录"
-        @action="goLogin"
-      />
-      <slot v-else />
+      <slot />
     </view>
-    <slot v-if="!locked" name="footer" />
+    <slot name="footer" />
     <TabBar v-if="tab" :current="tab" />
-    <view v-if="!locked" class="frame__overlay">
+    <view class="frame__overlay">
       <slot name="overlay" />
     </view>
   </view>

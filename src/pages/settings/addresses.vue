@@ -61,7 +61,7 @@ function remove(item: Address) {
 </script>
 
 <template>
-  <AppFrame title="收货地址">
+  <AppFrame auth title="收货地址">
     <view class="pad">
       <view v-if="errorText" class="notice mb-12">{{ errorText }}</view>
       <view v-if="loaded && !items.length && !errorText" class="empty">

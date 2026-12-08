@@ -1,4 +1,5 @@
 import { ApiError, apiErrorMessage } from '@/api/http'
+import { takeAuthReturn } from '@/auth/require-login'
 import { bindInviter, type InviterBind } from '@/api/inviter'
 import {
   hasInviterBound,
@@ -26,7 +27,9 @@ export function openAfterLogin(): void {
     resetTo(registrationUrl())
     return
   }
-  resetTo(routes.home)
+  // 已注册用户：回到游客触发登录的来源页；没有来源则回首页。
+  const back = takeAuthReturn()
+  resetTo(back || routes.home)
 }
 
 export type InviteBindOutcome =

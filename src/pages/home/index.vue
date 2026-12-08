@@ -5,6 +5,7 @@ import { fetchHomeArticles, fetchHomeBanners, fetchHomeTickers } from '@/api/hom
 import { fetchProducts } from '@/api/product'
 import { walletAccount } from '@/api/wallet'
 import { fetchWelfareEntry } from '@/api/welfare'
+import { ensureLogin } from '@/auth/require-login'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import HomeBanner from '@/components/home/HomeBanner.vue'
 import HomeMarquee from '@/components/home/HomeMarquee.vue'
@@ -35,7 +36,8 @@ const articlePageSize = ref(20)
 const articlesLoading = ref(false)
 const welfareEntry = ref<WelfareEntry | null>(null)
 let homeSeq = 0
-const hello = computed(() => greetingName(user.nickname || preview.profile.name || '朋友'))
+// 未登录显示「游客」，不再回退 demo 预览假昵称（Anna / Martin）。
+const hello = computed(() => greetingName(user.token ? user.nickname || '用户' : '游客'))
 const hasMoreArticles = computed(
   () => articlePage.value * articlePageSize.value < articleTotal.value,
 )
@@ -49,28 +51,17 @@ const sub = computed(() =>
 )
 
 function refreshSignedIn() {
-  if (!user.token) {
-    clearHomeContent()
-    messages.clear()
-    return
-  }
-  void wallets.load()
-  void messages.refresh()
+  // 公开内容（商品、轮播、文章、福利入口文案）游客也能浏览。
   void loadProducts()
   void loadWelfareEntry()
   void loadHomeContent()
-}
-
-function clearHomeContent() {
-  homeSeq += 1
-  banners.value = []
-  tickers.value = []
-  articles.value = []
-  products.value = []
-  articleTotal.value = 0
-  articlePage.value = 1
-  articlePageSize.value = 20
-  articlesLoading.value = false
+  // 钱包、消息属于账户数据，仅登录后加载。
+  if (user.token) {
+    void wallets.load()
+    void messages.refresh()
+  } else {
+    messages.clear()
+  }
 }
 
 async function loadHomeContent() {
@@ -90,7 +81,7 @@ async function loadProducts() {
 async function loadBanners(seq: number) {
   try {
     const items = await fetchHomeBanners()
-    if (seq !== homeSeq || !user.token) return
+    if (seq !== homeSeq) return
     banners.value = items
   } catch {
     // 刷新失败时保留上一次的轮播；还没有读到过时保持空白。
@@ -100,7 +91,7 @@ async function loadBanners(seq: number) {
 async function loadTickers(seq: number) {
   try {
     const items = await fetchHomeTickers()
-    if (seq !== homeSeq || !user.token) return
+    if (seq !== homeSeq) return
     tickers.value = items
   } catch {
     // 刷新失败时保留上一次的字幕；还没有读到过时保持空白。
@@ -112,7 +103,7 @@ async function loadArticles(seq: number, page: number, append: boolean) {
   articlesLoading.value = true
   try {
     const result = await fetchHomeArticles(page)
-    if (seq !== homeSeq || !user.token) return
+    if (seq !== homeSeq) return
     const incoming = uniqueArticles(result.items)
     articles.value = append ? uniqueArticles(articles.value.concat(incoming)) : incoming
     articleTotal.value = result.total
@@ -139,8 +130,13 @@ function goMallSearch() {
 }
 
 function loadMoreArticles() {
-  if (!user.token || !hasMoreArticles.value || articlesLoading.value) return
+  if (!hasMoreArticles.value || articlesLoading.value) return
   void loadArticles(homeSeq, articlePage.value + 1, true)
+}
+
+/** 资产条是钱包入口：游客点击时先登录，登录后回跳首页再继续。 */
+function openWalletStrip() {
+  if (ensureLogin()) openPage(routes.wallet)
 }
 
 async function loadWelfareEntry() {
@@ -172,7 +168,7 @@ watch(
           <text class="home-hello">{{ hello }}</text>
         </view>
         <text class="hh-tag" :class="{ 'is-member': preview.isMember }">{{
-          preview.isMember ? '会员' : '注册用户'
+          !user.token ? '游客' : preview.isMember ? '会员' : '注册用户'
         }}</text>
       </view>
       <text class="home-sub">{{ sub }}</text>
@@ -181,7 +177,7 @@ watch(
         <text class="hs-ph">搜索商品，甄选专区固定单价</text>
         <text class="hs-go">搜索</text>
       </view>
-      <view class="asset-strip hit" @click="openPage(routes.wallet)">
+      <view class="asset-strip hit" @click="openWalletStrip">
         <view class="as-item">
           <text class="as-lab">积分</text>
           <text class="as-num">{{ availableText('points') }}</text>

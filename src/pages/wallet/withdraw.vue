@@ -106,7 +106,7 @@ async function submit() {
 </script>
 
 <template>
-  <AppFrame title="申请提现">
+  <AppFrame auth title="申请提现">
     <view class="pad">
       <view v-if="blocked" class="notice">非会员不能提现</view>
       <template v-else>

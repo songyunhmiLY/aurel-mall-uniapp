@@ -85,7 +85,7 @@ async function save() {
 </script>
 
 <template>
-  <AppFrame :title="editingId ? '编辑地址' : '新增地址'">
+  <AppFrame auth :title="editingId ? '编辑地址' : '新增地址'">
     <view class="pad">
       <view v-if="errorText" class="notice mb-12">{{ errorText }}</view>
       <view class="field">

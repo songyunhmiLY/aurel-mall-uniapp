@@ -78,7 +78,7 @@ function onSubscribeShipped() {
 </script>
 
 <template>
-  <AppFrame title="订单详情">
+  <AppFrame auth title="订单详情">
     <view v-if="!loaded" class="empty">
       <view class="empty__title">正在读取订单</view>
     </view>

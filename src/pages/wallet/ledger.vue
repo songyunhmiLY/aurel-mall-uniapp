@@ -81,7 +81,7 @@ function readQuery(value: unknown): string {
 </script>
 
 <template>
-  <AppFrame :title="title">
+  <AppFrame auth :title="title">
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>
     </view>

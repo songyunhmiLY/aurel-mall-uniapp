@@ -34,7 +34,7 @@ function openCategory(displayName: string) {
 </script>
 
 <template>
-  <AppFrame title="可提现分类">
+  <AppFrame auth title="可提现分类">
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>
     </view>

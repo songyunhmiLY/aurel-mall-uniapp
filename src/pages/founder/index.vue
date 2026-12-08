@@ -145,7 +145,7 @@ async function onSandbox(kind: 'succeed' | 'fail') {
 </script>
 
 <template>
-  <AppFrame title="联合创始人">
+  <AppFrame auth title="联合创始人">
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>
     </view>

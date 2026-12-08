@@ -106,7 +106,7 @@ function timeText(iso: string): string {
 </script>
 
 <template>
-  <AppFrame title="系统通知">
+  <AppFrame auth title="系统通知">
     <view class="msg-filters">
       <text
         v-for="item in filters"
