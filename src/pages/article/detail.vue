@@ -7,10 +7,8 @@ import { sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { formatInstant } from '@/demo/format'
 import { homeArticleKindClass, homeArticleKindLabel } from '@/home/labels'
-import { useUserStore } from '@/stores/user'
 import type { HomeArticleDetail } from '@/types/home'
 
-const user = useUserStore()
 const articleId = ref('')
 const article = ref<HomeArticleDetail | null>(null)
 const loaded = ref(false)
@@ -30,11 +28,6 @@ async function load() {
     article.value = null
     errorText.value = '内容不存在'
     loaded.value = true
-    return
-  }
-  if (!user.token) {
-    article.value = null
-    loaded.value = false
     return
   }
   if (article.value && article.value.id !== id) {
