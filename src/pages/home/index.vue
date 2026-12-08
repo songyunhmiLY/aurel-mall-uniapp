@@ -28,14 +28,15 @@ const welfareStatus = ref<WelfareStatus | null>(null)
 let homeSeq = 0
 // 未登录显示「游客」，不再回退 demo 预览假昵称（Anna / Martin）。
 const hello = computed(() => greetingName(user.token ? user.nickname || '用户' : '游客'))
-// 已登录且具备抢红包资格时，greeting 右侧展示福利红包入口。
-const canGrabWelfare = computed(() => Boolean(user.token) && welfareStatus.value?.eligible === true)
+// 福利入口对所有用户展示；仅具备资格的登录用户显示礼盒动效。
+const canGrabWelfare = computed(() => true)
+const welfareEntryAnimated = computed(() => Boolean(user.token && welfareStatus.value?.eligible))
 
 function refreshSignedIn() {
   // 公开内容（商品、轮播）游客也能浏览。
   void loadProducts()
   void loadHomeContent()
-  // 钱包、消息、抢红包资格属于账户数据，仅登录后加载。
+  // 钱包、消息属于账户数据，仅登录后加载。
   if (user.token) {
     void wallets.load()
     void messages.refresh()
@@ -93,7 +94,7 @@ async function loadWelfareStatus() {
   try {
     welfareStatus.value = await fetchWelfareStatus()
   } catch {
-    // 读取失败时不展示红包入口。
+    // 读取失败时保留静态入口，不影响游客和无资格用户进入。
     welfareStatus.value = null
   }
 }
@@ -118,7 +119,12 @@ watch(
           <text class="home-kicker">KANGLINK · 科技健康</text>
           <text class="home-hello">{{ hello }}</text>
         </view>
-        <view v-if="canGrabWelfare" class="hh-welfare hit" @click="openWelfare">
+        <view
+          v-if="canGrabWelfare"
+          class="hh-welfare hit"
+          :class="{ 'hh-welfare--eligible': welfareEntryAnimated }"
+          @click="openWelfare"
+        >
           <view class="hw-gift">
             <view class="hw-bow hw-bow--l" />
             <view class="hw-bow hw-bow--r" />

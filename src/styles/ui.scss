@@ -540,6 +540,44 @@ textarea {
   margin-top: -4px;
 }
 
+/* 具备资格时礼盒轻微浮动并出现金色光泽；无资格保持静态。 */
+.hh-welfare--eligible .hw-gift {
+  animation: welfare-gift-float 2.8s ease-in-out infinite;
+}
+
+.hh-welfare--eligible .hw-label {
+  animation: welfare-label-glow 2.8s ease-in-out infinite;
+}
+
+@keyframes welfare-gift-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+    filter: drop-shadow(0 0 0 rgba(245, 226, 176, 0));
+  }
+  50% {
+    transform: translateY(-3px) rotate(2deg);
+    filter: drop-shadow(0 3px 6px rgba(245, 226, 176, 0.45));
+  }
+}
+
+@keyframes welfare-label-glow {
+  0%,
+  100% {
+    opacity: 0.82;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-welfare--eligible .hw-gift,
+  .hh-welfare--eligible .hw-label {
+    animation: none;
+  }
+}
+
 /* 礼盒图标：金色盒身 + 竖向丝带 + 蝴蝶结，配色沿用项目金色系。 */
 .hw-gift {
   position: relative;

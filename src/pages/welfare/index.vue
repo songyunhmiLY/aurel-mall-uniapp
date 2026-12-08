@@ -18,13 +18,11 @@ let requestId = 0
 
 const canSign = computed(() => Boolean(user.token && status.value?.eligible && !status.value.signedUpToday))
 const buttonText = computed(() => {
-  if (!user.token) return '登录后报名'
   if (status.value?.signedUpToday) return '今日已报名'
   return pending.value ? '报名中…' : '立即报名'
 })
 const hint = computed(() => {
   if (errorText.value) return ''
-  if (!user.token) return '请先登录，登录后可查看报名资格。'
   const current = status.value
   if (!current) return ''
   if (current.signedUpToday) return '今日已报名，等待次日结算。'
@@ -45,6 +43,8 @@ async function load() {
     if (id !== requestId) return
     if (nextEntry) entry.value = nextEntry
     if (!user.token) {
+      // 游客按不具备资格展示，不跳登录；后端报名接口仍要求登录。
+      status.value = { eligible: false, signedUpToday: false }
       loaded.value = true
       return
     }
@@ -131,8 +131,8 @@ async function sign() {
       <view class="pad">
         <button
           class="btn btn-gold btn-block welfare-signup"
-          :class="user.token && !canSign ? 'is-disabled' : ''"
-          :disabled="Boolean(user.token) && (!canSign || pending)"
+          :class="!canSign ? 'is-disabled' : ''"
+          :disabled="!canSign || pending"
           @click="sign"
         >{{ buttonText }}</button>
         <text v-if="hint" class="hint center mt-12">{{ hint }}</text>
