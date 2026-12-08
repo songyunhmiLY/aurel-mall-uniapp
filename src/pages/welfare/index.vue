@@ -100,6 +100,10 @@ async function sign() {
 
 <template>
   <AppFrame title="福利专场">
+    <view class="welfare-hero welfare-hero--heading">
+      <text class="home-kicker">WELFARE</text>
+      <text class="hero-title">福利专场</text>
+    </view>
     <view v-if="loaded && status" class="welfare-status">
       <view class="ws-row">
         <text>
@@ -124,11 +128,9 @@ async function sign() {
       <text v-if="hint" class="hint center mt-12">{{ hint }}</text>
     </view>
     <image v-if="entry?.imageUrl" class="welfare-cover" :src="entry.imageUrl" mode="aspectFill" />
-    <view class="welfare-hero">
-      <text class="home-kicker">WELFARE</text>
-      <text class="hero-title">福利专场</text>
-      <!-- 入口文案是富文本 HTML，后端写入时已做白名单净化 -->
-      <view v-if="entry?.copy" class="welfare-copy"><rich-text :nodes="entry.copy" /></view>
+    <!-- 入口文案是富文本 HTML，后端写入时已做白名单净化；按配置原文展示。 -->
+    <view v-if="entry?.copy" class="welfare-entry-content">
+      <view class="welfare-copy"><rich-text :nodes="entry.copy" /></view>
     </view>
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>

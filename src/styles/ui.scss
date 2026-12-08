@@ -2168,6 +2168,19 @@ textarea {
   display: block;
 }
 
+.welfare-hero--heading {
+  padding: 20px 16px 22px;
+}
+
+.welfare-entry-content {
+  padding: 20px 16px 32px;
+}
+
+.welfare-entry-content .welfare-copy {
+  margin-top: 0;
+  color: var(--text);
+}
+
 .welfare-cover {
   display: block;
   width: 100%;
@@ -2198,6 +2211,16 @@ textarea {
 
 .welfare-signup::after {
   border: 0;
+}
+
+/* 无资格时仍保留清晰的按钮轮廓，用低饱和灰色表达不可点击。 */
+.welfare-action .welfare-signup.is-disabled {
+  opacity: 1;
+  background: #ded8cf;
+  color: #797269;
+  border: 1px solid #c9c1b6;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 2px rgba(45, 38, 30, 0.08);
+  cursor: not-allowed;
 }
 
 .welfare-status {
