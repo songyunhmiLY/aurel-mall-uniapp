@@ -26,10 +26,13 @@ export function signupWelfare() {
 
 export function readWelfareEntry(data: unknown): WelfareEntry {
   const record = asRecord(data)
-  if (!record || typeof record.copy !== 'string') throw new ApiError(ENTRY_INVALID)
+  if (!record || typeof record.copy !== 'string' || typeof record.published !== 'boolean') {
+    throw new ApiError(ENTRY_INVALID)
+  }
   return {
     copy: record.copy.trim(),
     imageUrl: readImageUrl(record.imageUrl),
+    published: record.published,
   }
 }
 

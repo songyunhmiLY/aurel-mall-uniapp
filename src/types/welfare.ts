@@ -2,6 +2,8 @@
 export interface WelfareEntry {
   copy: string
   imageUrl: string | null
+  /** 福利专场页面是否已发布；关闭后仅隐藏宣传图片和富文本。 */
+  published: boolean
 }
 
 /**

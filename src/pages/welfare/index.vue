@@ -127,9 +127,14 @@ async function sign() {
       >{{ buttonText }}</button>
       <text v-if="hint" class="hint center mt-12">{{ hint }}</text>
     </view>
-    <image v-if="entry?.imageUrl" class="welfare-cover" :src="entry.imageUrl" mode="aspectFill" />
+    <image
+      v-if="entry?.published && entry.imageUrl"
+      class="welfare-cover"
+      :src="entry.imageUrl"
+      mode="aspectFill"
+    />
     <!-- 入口文案是富文本 HTML，后端写入时已做白名单净化；按配置原文展示。 -->
-    <view v-if="entry?.copy" class="welfare-entry-content">
+    <view v-if="entry?.published && entry.copy" class="welfare-entry-content">
       <view class="welfare-copy"><rich-text :nodes="entry.copy" /></view>
     </view>
     <view v-if="errorText" class="pad">
