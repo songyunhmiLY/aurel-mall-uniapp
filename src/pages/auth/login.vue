@@ -511,7 +511,7 @@ function onSkipLogin() {
             </view>
           </view>
           <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSmsLogin">
-            {{ pending ? '登录中' : '登录 / 下一步' }}
+            {{ pending ? '登录中' : '登录' }}
           </view>
           <text class="hint">登录需要短信验证，仅用于订单核对与客服联系。扫邀请码打开时会自动带入邀请码。</text>
         </template>

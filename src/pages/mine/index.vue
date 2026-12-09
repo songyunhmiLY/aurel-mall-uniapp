@@ -5,13 +5,14 @@ import { fetchOrderPage } from '@/api/order'
 import { postProfile } from '@/api/auth'
 import { asRecord } from '@/api/record'
 import { apiErrorMessage } from '@/api/http'
+import { fetchKyc } from '@/api/kyc'
 import { walletAccount } from '@/api/wallet'
 import PhoneBindButton from '@/components/auth/PhoneBindButton.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import MineIcon from '@/components/mine/MineIcon.vue'
-import CodeMark from '@/components/visual/CodeMark.vue'
 import { copyText, formatFen } from '@/demo/format'
 import { ensureLogin } from '@/auth/require-login'
+import { inviteShareText } from '@/invite/entry'
 import { isMpWeixin } from '@/platform/mp-weixin'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
@@ -30,6 +31,9 @@ const counts = ref<Record<OrderStatus, number>>({
   shipped: 0,
   closed: 0,
 })
+/** 实名状态：未认证或加载失败时按「尚未实名」展示。 */
+const kycVerified = ref(false)
+const kycName = ref('')
 
 const statuses: { id: OrderStatus; label: string; icon: string }[] = [
   { id: 'pending_payment', label: '待付款', icon: 'pay' },
@@ -40,9 +44,6 @@ const statuses: { id: OrderStatus; label: string; icon: string }[] = [
 
 const apps = computed(() => {
   const list: { url: string; label: string; icon: string }[] = [
-    { url: routes.register, label: '填写邀请码', icon: 'invite' },
-    { url: routes.invite, label: '邀请好友', icon: 'invite' },
-    { url: routes.team, label: '创业团队', icon: 'team' },
     { url: routes.addresses, label: '地址管理', icon: 'pin' },
     { url: routes.paymentAccount, label: '收款设置', icon: 'bank' },
     { url: routes.notices, label: '系统通知', icon: 'bell' },
@@ -60,6 +61,7 @@ onShow(() => {
   if (!user.token) return
   void wallets.load()
   void messages.refresh()
+  void loadKyc()
   void fetchOrderPage(1, 100)
     .then((page) => {
       const next = { pending_payment: 0, paid: 0, shipped: 0, closed: 0 }
@@ -68,6 +70,25 @@ onShow(() => {
     })
     .catch(() => undefined)
 })
+
+async function loadKyc() {
+  kycVerified.value = false
+  kycName.value = ''
+  try {
+    const profile = await fetchKyc()
+    kycVerified.value = profile.verified
+    kycName.value = profile.realName
+  } catch {
+    // 未认证（404）或加载失败都按「尚未实名」展示。
+  }
+}
+
+/** 会员行复制：邀请码 + 带参登录链接，整行可点。 */
+function copyInvite() {
+  const code = user.inviteCode
+  if (!code) return
+  copyText(inviteShareText(code))
+}
 
 function openOrders(status: string) {
   if (!ensureLogin()) return
@@ -119,15 +140,15 @@ function editNickname() {
             <PhoneBindButton v-if="isMpWeixin" variant="link" />
           </view>
           <view class="mine-idline">
-            <text class="tag" :class="{ 'tag-gold': access.isMember }">
-              {{ !user.token ? '游客' : access.isMember ? '会员' : '尚未成为会员' }}
-            </text>
-            <template v-if="user.userId">
-              <text class="mid-id"
-                >{{ access.isMember ? '会员编号' : '用户 ID' }}
-                <text class="mono">{{ user.userId }}</text></text
-              >
-              <text class="link-copy hit" @click="copyText(user.userId)">复制</text>
+            <template v-if="access.isMember && user.inviteCode">
+              <view class="vip-invite hit" @click="copyInvite">
+                <text class="vip-crown">♛</text>
+                <text class="vip-invite__code">邀请码：{{ user.inviteCode }}</text>
+                <text class="vip-invite__copy">复制</text>
+              </view>
+            </template>
+            <template v-else>
+              <text class="tag">{{ !user.token ? '游客' : '尚未成为会员' }}</text>
             </template>
           </view>
         </view>
@@ -135,10 +156,12 @@ function editNickname() {
           <MineIcon name="gear" color="#c5d9d6" />
         </view>
       </view>
-      <view v-if="!access.isMember" class="mt-16">
-        <view class="btn btn-gold btn-block hit" @click="openPage(routes.shop)"
-          >前往甄选专区，成为会员</view
-        >
+      <view class="mt-16">
+        <view class="kyc-bar hit" @click="openPage(routes.realName)">
+          <text v-if="kycVerified" class="kyc-bar__text">✓ 已实名认证：{{ kycName }}</text>
+          <text v-else class="kyc-bar__text">尚未实名，前往认证</text>
+          <text class="kyc-bar__arrow">›</text>
+        </view>
       </view>
     </view>
     <view class="mine-sheet">
@@ -162,10 +185,10 @@ function editNickname() {
           <text class="ep-title">邀请好友</text>
           <text class="ep-desc">分享海报与邀请码</text>
         </view>
-        <view class="entry-pair__btn hit" @click="openPage(routes.welfare)">
-          <text class="ep-kicker">WELFARE</text>
-          <text class="ep-title">福利专场</text>
-          <text class="ep-desc">报名参加当日红包</text>
+        <view class="entry-pair__btn hit" @click="openPage(routes.team)">
+          <text class="ep-kicker">TEAM</text>
+          <text class="ep-title">创业团队</text>
+          <text class="ep-desc">查看团队关系与业绩</text>
         </view>
       </view>
       <view class="card mb-12">
@@ -185,14 +208,6 @@ function editNickname() {
             <text v-if="counts[item.id]" class="os-badge">{{ counts[item.id] }}</text>
           </view>
         </view>
-      </view>
-      <view class="card card-pad mb-12">
-        <text class="fw-6 mb-12">会员码</text>
-        <view v-if="user.inviteCode" class="barcode-wrap">
-          <CodeMark mode="barcode" :value="user.inviteCode" />
-          <text class="barcode-label">{{ user.inviteCode }}</text>
-        </view>
-        <text v-else class="hint">成为会员后才会有邀请码。</text>
       </view>
       <view class="card">
         <view class="card-pad" style="padding-bottom: 4px">
@@ -216,3 +231,59 @@ function editNickname() {
     </view>
   </AppFrame>
 </template>
+
+<style scoped>
+/* 会员邀请码：皇冠 + 邀请码，点击复制带参登录链接。 */
+.vip-invite {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+}
+
+.vip-crown {
+  font-size: 15px;
+  color: var(--gold, #d4af37);
+  line-height: 1;
+}
+
+.vip-invite__code {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--gold-l, #f0d98c);
+}
+
+.vip-invite__copy {
+  font-size: 11px;
+  color: #c5d9d6;
+  opacity: 0.85;
+}
+
+/* 实名状态条：点击进实名认证页，已实名时可查看。 */
+.kyc-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(197, 217, 214, 0.1);
+  border: 1px solid rgba(197, 217, 214, 0.28);
+}
+
+.kyc-bar__text {
+  font-size: 13px;
+  color: #c5d9d6;
+}
+
+.kyc-bar__arrow {
+  font-size: 18px;
+  color: #c5d9d6;
+  line-height: 1;
+}
+</style>
