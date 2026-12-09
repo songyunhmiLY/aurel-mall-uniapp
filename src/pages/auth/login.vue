@@ -4,6 +4,8 @@ import { computed, ref } from 'vue'
 import type { AuthSession } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
+import { refreshSignedInUser } from '@/auth/refresh-session'
+import { takeAuthReturn } from '@/auth/require-login'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import {
   captureInviteCode,
@@ -13,10 +15,16 @@ import {
   readPendingInviteCode,
 } from '@/invite/code'
 import { openAfterLogin } from '@/invite/registration'
+import { resetTo, routes } from '@/navigation/routes'
 import { useUserStore } from '@/stores/user'
 
 // #ifdef MP-WEIXIN
-import { postMiniLoginWithPhone, postMiniRegister } from '@/api/auth'
+import {
+  postMiniClaim,
+  postMiniClaimCode,
+  postMiniLoginWithPhone,
+  postMiniRegister,
+} from '@/api/auth'
 import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import { readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
 // #endif
@@ -28,9 +36,6 @@ import {
   postSmsLogin,
   postSmsRegister,
 } from '@/api/auth'
-import { refreshSignedInUser } from '@/auth/refresh-session'
-import { takeAuthReturn } from '@/auth/require-login'
-import { resetTo, routes } from '@/navigation/routes'
 // #endif
 
 const user = useUserStore()
@@ -46,17 +51,39 @@ onLoad((query) => {
 })
 
 onShow(() => {
-  // #ifdef H5
-  // 邀请链接的 hash 指向登录页；已登录用户不该停留登录/注册页。
+  // 已登录用户不该停留在登录/注册页（邀请链接也可能指向本页）。
   // 等会话刷新结束再判断，避免 token 已失效时误跳到受保护页又被踢回，形成来回跳。
   if (user.token) {
     void refreshSignedInUser({ quiet: true }).then(() => {
       if (user.token) resetTo(routes.mine)
     })
   }
-  // #endif
   errorText.value = user.authError
   inviteDraft.value = readPendingInviteCode()
+})
+
+/** 暂不登录：回到登录前的页面；没有上一页就回首页。 */
+function onSkipLogin() {
+  if (pending.value) return
+  takeAuthReturn()
+  const pages = getCurrentPages()
+  if (pages.length > 1) uni.navigateBack()
+  else resetTo(routes.home)
+}
+
+onUnload(() => {
+  // #ifdef H5
+  if (countdownTimer) {
+    clearInterval(countdownTimer)
+    countdownTimer = null
+  }
+  // #endif
+  // #ifdef MP-WEIXIN
+  if (claimCountdownTimer) {
+    clearInterval(claimCountdownTimer)
+    claimCountdownTimer = null
+  }
+  // #endif
 })
 
 function finishLogin(session: AuthSession) {
@@ -95,13 +122,32 @@ function onLoginBlockedTap() {
 /** 非空表示阶段一已验证通过、本页就地展开邀请码（阶段二）。 */
 const miniTicket = ref('')
 const miniPhoneMasked = ref('')
+/** 非空表示该微信是新的，但授权到的手机号已注册：本页就地用验证码认领。 */
+const claimTicket = ref('')
+const claimPhoneMasked = ref('')
+const claimSmsCode = ref('')
+const claimCountdown = ref(0)
+let claimCountdownTimer: ReturnType<typeof setInterval> | null = null
+
+function startClaimCountdown() {
+  if (claimCountdownTimer) clearInterval(claimCountdownTimer)
+  claimCountdown.value = 60
+  claimCountdownTimer = setInterval(() => {
+    claimCountdown.value -= 1
+    if (claimCountdown.value <= 0 && claimCountdownTimer) {
+      clearInterval(claimCountdownTimer)
+      claimCountdownTimer = null
+    }
+  }, 1000)
+}
 
 /**
- * 一键登录（两阶段的第一阶段）：同一个按钮 open-type=getPhoneNumber，
- * 点按后微信弹出手机号授权面板，确认后提交后端判断：
- *   - 已注册用户 → 直接返回会话，进入应用；
- *   - 全新用户 → 返回注册凭证，本页就地展开邀请码（第二阶段）。
- * 手机号授权只调用一次；展开邀请码后不再触发授权，凭凭证完成注册。
+ * 一键登录（第一阶段）：按钮 open-type=getPhoneNumber，
+ * 点按后微信弹出手机号授权面板，确认后提交后端按 openid + 手机号判断：
+ *   - openid 已注册 → 直接登录；
+ *   - 全新微信 + 全新手机号 → 本页就地展开邀请码（注册第二阶段）；
+ *   - 全新微信 + 已注册手机号 → 本页就地用短信验证码认领既有账号。
+ * 手机号授权只调用一次；展开第二阶段后凭凭证完成，不再触发授权。
  */
 async function onOneTapLogin(event: PhoneAuthEvent) {
   if (pending.value) return
@@ -121,10 +167,18 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
       ...(nickname ? { nickname } : {}),
     })
     if (outcome.status === 'need_register') {
-      // 全新用户：本页展开邀请码，手机号授权到此为止，不再重复调用。
+      // 全新微信 + 全新手机号：本页展开邀请码，手机号授权到此为止。
       miniTicket.value = outcome.registerTicket
       miniPhoneMasked.value = outcome.phoneMasked
       inviteDraft.value = inviteDraft.value || readPendingInviteCode()
+      return
+    }
+    if (outcome.status === 'need_verify') {
+      // 全新微信 + 已注册手机号：本页就地短信验证认领，不重复授权手机号。
+      claimTicket.value = outcome.claimTicket
+      claimPhoneMasked.value = outcome.phoneMasked
+      claimSmsCode.value = ''
+      claimCountdown.value = 0
       return
     }
     finishLogin(outcome.session)
@@ -162,6 +216,55 @@ async function onMiniRegister() {
 function onMiniReset() {
   miniTicket.value = ''
   miniPhoneMasked.value = ''
+  errorText.value = ''
+}
+
+/** 认领第一阶段：号码来自凭证，前端看不到完整手机号，只负责请求发码。 */
+async function onClaimSendCode() {
+  if (pending.value || claimCountdown.value > 0 || !claimTicket.value) return
+  pending.value = true
+  errorText.value = ''
+  try {
+    await postMiniClaimCode({ claimTicket: claimTicket.value })
+    startClaimCountdown()
+    uni.showToast({ title: '验证码已发送', icon: 'none' })
+  } catch (error) {
+    errorText.value = noteAuthFailure(error, '验证码发送失败')
+  } finally {
+    pending.value = false
+  }
+}
+
+/** 认领第二阶段：短信验证码证明本人后，把当前微信绑到既有账号并登录。 */
+async function onClaimSubmit() {
+  if (pending.value || !claimTicket.value) return
+  const code = claimSmsCode.value.trim()
+  if (!/^\d{6}$/.test(code)) {
+    errorText.value = '请输入 6 位短信验证码'
+    return
+  }
+  pending.value = true
+  errorText.value = ''
+  try {
+    const session = await postMiniClaim({ claimTicket: claimTicket.value, code })
+    uni.showToast({ title: '登录成功', icon: 'none' })
+    finishLogin(session)
+  } catch (error) {
+    errorText.value = noteAuthFailure(error, '验证未完成')
+  } finally {
+    pending.value = false
+  }
+}
+
+function onClaimReset() {
+  if (claimCountdownTimer) {
+    clearInterval(claimCountdownTimer)
+    claimCountdownTimer = null
+  }
+  claimTicket.value = ''
+  claimPhoneMasked.value = ''
+  claimSmsCode.value = ''
+  claimCountdown.value = 0
   errorText.value = ''
 }
 // #endif
@@ -211,13 +314,6 @@ function startCountdown() {
     }
   }, 1000)
 }
-
-onUnload(() => {
-  if (countdownTimer) {
-    clearInterval(countdownTimer)
-    countdownTimer = null
-  }
-})
 
 async function onSendSmsCode() {
   if (pending.value || codeCountdown.value > 0 || registerTicket.value) return
@@ -353,23 +449,14 @@ async function onSmsRegister() {
 
 function onSmsReset() {
   registerTicket.value = ''
-      phoneMasked.value = ''
-      profileExisting.value = false
-      inviteLocked.value = false
-      smsNickname.value = ''
-      smsInviteCode.value = ''
-      smsPassword.value = ''
-      smsPasswordConfirm.value = ''
-      errorText.value = ''
-}
-
-/** 暂不登录：回到登录前的页面；没有上一页就回首页。 */
-function onSkipLogin() {
-  if (pending.value) return
-  takeAuthReturn()
-  const pages = getCurrentPages()
-  if (pages.length > 1) uni.navigateBack()
-  else resetTo(routes.home)
+  phoneMasked.value = ''
+  profileExisting.value = false
+  inviteLocked.value = false
+  smsNickname.value = ''
+  smsInviteCode.value = ''
+  smsPassword.value = ''
+  smsPasswordConfirm.value = ''
+  errorText.value = ''
 }
 // #endif
 </script>
@@ -379,11 +466,14 @@ function onSkipLogin() {
     <!-- #ifdef MP-WEIXIN -->
     <view class="auth-page">
       <text class="auth-brand">KANGLINK</text>
-      <text class="auth-title">欢迎回来</text>
-      <text v-if="!miniTicket" class="auth-sub">微信授权手机号并确认昵称。已注册用户直接进入；新用户在本页填写邀请码完成注册。</text>
+      <text class="auth-title">登录 / 注册</text>
+      <text v-if="!miniTicket && !claimTicket" class="auth-sub"
+        >微信授权手机号并确认昵称。已注册用户直接进入；新用户在本页完成注册或验证。</text
+      >
       <view v-if="errorText" class="notice">{{ errorText }}</view>
 
-      <template v-if="!miniTicket">
+      <!-- 第一阶段：昵称 + 一键登录 -->
+      <template v-if="!miniTicket && !claimTicket">
         <view class="field">
           <text class="field__label">昵称</text>
           <view class="auth-input hit nickname-row" @click="openNicknameSheet">
@@ -397,8 +487,8 @@ function onSkipLogin() {
           v-if="nicknameReady"
           class="btn btn-gold btn-block"
           :disabled="pending"
-          open-type="getPhoneNumber"
-          @getphonenumber="onOneTapLogin"
+          open-type="getRealtimePhoneNumber"
+          @getrealtimephonenumber="onOneTapLogin"
         >
           {{ pending ? '登录中' : '微信一键登录' }}
         </button>
@@ -406,12 +496,13 @@ function onSkipLogin() {
           微信一键登录
         </button>
         <text class="hint"
-          >登录需要授权手机号，仅用于订单核对与客服联系。所有用户都由邀请注册产生，新用户需持有邀请人的 6 位邀请码。</text
+          >登录需要授权手机号，仅用于订单核对与客服联系。新用户需持有邀请人的 6 位邀请码；已注册手机号需短信验证是本人。</text
         >
+        <view class="auth-skip hit" @click="onSkipLogin">暂不登录</view>
       </template>
 
-      <!-- 阶段二：手机号已授权验证，本页就地展开邀请码，不再触发手机号授权 -->
-      <template v-else>
+      <!-- 第二阶段·注册：全新微信 + 全新手机号，就地填邀请码 -->
+      <template v-else-if="miniTicket">
         <view class="sms-register">
           <text class="sms-register__title">该手机号（{{ miniPhoneMasked }}）尚未注册</text>
           <text class="sms-register__sub">手机号已验证通过。填写邀请人的 6 位邀请码即可完成注册，无需重新授权手机号。</text>
@@ -429,6 +520,39 @@ function onSkipLogin() {
             {{ pending ? '注册中' : '完成注册' }}
           </view>
           <text class="sms-register__back hit" @click="onMiniReset">返回重新授权</text>
+        </view>
+      </template>
+
+      <!-- 第二阶段·认领：全新微信 + 已注册手机号，短信验证码证明本人 -->
+      <template v-else>
+        <view class="sms-register">
+          <text class="sms-register__title">该手机号（{{ claimPhoneMasked }}）已注册</text>
+          <text class="sms-register__sub"
+            >该手机号对应已有账号。输入短信验证码确认是本人，即可用当前微信登录原有账号，无需重新注册。</text
+          >
+          <view class="field">
+            <text class="field__label">短信验证码</text>
+            <view class="sms-code-row">
+              <input
+                v-model="claimSmsCode"
+                class="auth-input sms-code-row__input"
+                maxlength="6"
+                type="number"
+                placeholder="6 位验证码"
+              />
+              <view
+                class="sms-code-row__btn hit"
+                :class="{ disabled: claimCountdown > 0 || pending }"
+                @click="onClaimSendCode"
+              >
+                {{ claimCountdown > 0 ? `${claimCountdown}s 后重发` : '获取验证码' }}
+              </view>
+            </view>
+          </view>
+          <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onClaimSubmit">
+            {{ pending ? '验证中' : '验证并登录' }}
+          </view>
+          <text class="sms-register__back hit" @click="onClaimReset">返回重新授权</text>
         </view>
       </template>
     </view>
