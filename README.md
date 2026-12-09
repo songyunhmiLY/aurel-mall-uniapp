@@ -1,11 +1,11 @@
 # 奥瑞尔经销商城用户端
 
-uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序；H5 是同一套代码的浏览器版本，宽屏下收进居中的手机框。H5 使用手机号短信验证码登录，不提供微信网页授权，也不发公众号模板消息。
+uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序；H5 是同一套代码的浏览器版本，宽屏下收进居中的手机框。H5 默认手机号 + 登录密码，可切到短信验证码登录，不提供微信网页授权，也不发公众号模板消息。
 
 对接 `aurel-mall-api` 的 `/api/v1`。成功响应是 `{ code: 0, message, data }`，失败时 HTTP 状态与 `code` 相同。
 
 - 小程序登录：`wx.login` 后 `POST /api/v1/auth/mini/login`，body `{ "code": "<wx.login 的 code>" }`。之后的用户接口带 `Authorization: Bearer`。已有会话时，手机号按钮调用 `POST /api/v1/auth/mini/phone`，body `{ "code": "<手机号快速验证的 code>" }`。手机号不是登录键。停用账号返回 401「账号已停用」，不保存令牌。
-- H5 登录：默认「手机号 + 登录密码」（`POST /api/v1/auth/password/login`），可切到「验证码登录」。验证码登录用 `POST /api/v1/auth/sms/code` 发码、`POST /api/v1/auth/sms/login` 验证；未注册手机号返回注册凭证，同页填昵称、6 位邀请码和两次一致的登录密码（6–64 位、不含空格），`POST /api/v1/auth/sms/register` 完成注册并写入密码凭据。已注册但没有密码的老用户，验证码登录后强制设置密码。登录密码可在「我的 → 设置 → 登录密码」短信验证后设置或重设（`GET`/`POST /api/v1/me/password`）。已有令牌时 `GET /api/v1/auth/session` 恢复资料并续期，响应里的 `passwordSet` 表示是否已设置登录密码。H5 没有开发预览身份或站点口令闸，也不是微信网页授权。
+- H5 登录：默认「手机号 + 登录密码」（`POST /api/v1/auth/password/login`），可切到「验证码登录」。验证码登录用 `POST /api/v1/auth/sms/code` 发一次码、`POST /api/v1/auth/sms/login` 验证。后端先按手机号判断新老用户和昵称/邀请码/密码完整度：三项齐全直接登录，否则返回凭证（`need_profile`），同一页面补全昵称、6 位邀请码和两次一致的登录密码（6–64 位、不含空格），补全阶段不再输入验证码；`POST /api/v1/auth/sms/register` 完成建号或补全并写入密码凭据。已设置的昵称回填、邀请码回填且不可更改；没有密码的老用户走同一条验证码路径。登录密码在「我的 → 设置 → 登录密码」短信验证后重设（`GET`/`POST /api/v1/me/password`）。已有令牌时 `GET /api/v1/auth/session` 恢复资料并续期，响应里的 `passwordSet` 表示是否已设置登录密码。H5 没有开发预览身份或站点口令闸，也不是微信网页授权。
 - 实名：`GET` / `POST /api/v1/me/kyc`。提交 `{ "realName", "idNumber", "mobile" }`，读取 `realName`、`idNumber`、`mobile`、`verified`。
 - 地址：`GET` / `POST /api/v1/me/addresses`，`PUT` / `DELETE /api/v1/me/addresses/:id`。写入 `contactName`、`contactPhone`、`province`、`city`、`district`、`detail`、`isDefault`。设为默认是 `POST /api/v1/me/addresses/:id/default`。
 - 商品：登录后 `GET /api/v1/catalog/products?zone=startup|mall|all` 和 `GET /api/v1/catalog/products/:id`。使用 `priceFen`、`pvFen`、`freightFen`、`stockQuantity`、`subtitle`、`coverUrl`、`category`。金额是分，商城 `pvFen` 的 100 等于 1 PV，不是售价。`zone` 不传或传 `all` 时创业专区与会员商城混排返回，这是商城页的默认列表；注册用户都能浏览，非会员下单商城商品时才提示「该产品只有会员才能下单」。未上架或不存在是 404。

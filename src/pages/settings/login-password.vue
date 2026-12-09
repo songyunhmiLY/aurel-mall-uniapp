@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { onUnload } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { postSmsCode, postSetLoginPassword } from '@/api/auth'
-import { acceptSession, clearAuthSession, noteAuthFailure } from '@/auth/account-session'
-import { takeAuthReturn } from '@/auth/require-login'
+import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { resetTo, routes } from '@/navigation/routes'
 import { isMpWeixin } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
-const forced = ref(false)
 const code = ref('')
 const password = ref('')
 const confirm = ref('')
@@ -25,11 +23,7 @@ const phoneMasked = computed(() => {
   const phone = user.phone
   return /^1[3-9]\d{9}$/.test(phone) ? phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') : phone
 })
-const title = computed(() => (forced.value ? '设置登录密码' : user.passwordSet ? '重设登录密码' : '设置登录密码'))
-
-onLoad((query) => {
-  forced.value = (query as Record<string, string | undefined> | undefined)?.force === '1'
-})
+const title = computed(() => (user.passwordSet ? '重设登录密码' : '设置登录密码'))
 
 onUnload(() => {
   if (countdownTimer) {
@@ -89,8 +83,10 @@ async function onSubmit() {
   try {
     const session = await postSetLoginPassword({ code: code.value.trim(), password: next })
     acceptSession(session)
-    uni.showToast({ title: forced.value ? '登录密码已设置' : '登录密码已更新', icon: 'none' })
-    resetTo(takeAuthReturn() || routes.home)
+    uni.showToast({ title: '登录密码已更新', icon: 'none' })
+    const pages = getCurrentPages()
+    if (pages.length > 1) uni.navigateBack()
+    else resetTo(routes.home)
   } catch (error) {
     errorText.value = noteAuthFailure(error, '登录密码设置失败')
   } finally {
@@ -98,14 +94,10 @@ async function onSubmit() {
   }
 }
 
-function onLogout() {
-  clearAuthSession()
-  resetTo(routes.login)
-}
 </script>
 
 <template>
-  <AppFrame auth :title="title" :back="!forced">
+  <AppFrame auth :title="title">
     <view v-if="isMpWeixin" class="auth-page">
       <text class="auth-title">登录密码</text>
       <text class="hint">小程序使用微信登录，不设置登录密码。</text>
@@ -114,9 +106,7 @@ function onLogout() {
       <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">{{ title }}</text>
       <text class="auth-sub">
-        登录账号为手机号 {{ phoneMasked }}。通过短信验证后{{
-          user.passwordSet && !forced ? '重设' : '设置'
-        }}登录密码，之后可用手机号 + 密码登录。
+        登录账号为手机号 {{ phoneMasked }}。通过短信验证后重设登录密码，之后可用手机号 + 密码登录。
       </text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
 
@@ -140,7 +130,7 @@ function onLogout() {
         </view>
       </view>
       <view class="field">
-        <text class="field__label">{{ user.passwordSet && !forced ? '新登录密码' : '登录密码' }}</text>
+        <text class="field__label">新登录密码</text>
         <input
           v-model="password"
           class="auth-input"
@@ -162,7 +152,6 @@ function onLogout() {
       <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSubmit">
         {{ pending ? '提交中' : '确认设置' }}
       </view>
-      <view v-if="forced" class="auth-skip hit" @click="onLogout">退出登录</view>
     </view>
   </AppFrame>
 </template>

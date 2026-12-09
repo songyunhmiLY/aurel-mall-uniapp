@@ -83,14 +83,22 @@ function readMiniLoginOutcome(data: unknown): MiniLoginOutcome {
   return { status: 'ok', session: readAuthSession(data) }
 }
 
-/** H5 短信登录两阶段结果：ok 直接拿到会话；need_register 就地填邀请码完成注册。 */
+/** H5 短信登录两阶段结果：ok 直接拿到会话；need_profile 就地补全昵称/邀请码/密码。 */
 export type SmsLoginOutcome =
   | { status: 'ok'; session: AuthSession }
   | {
-      status: 'need_register'
+      status: 'need_profile'
       registerTicket: string
       /** 阶段一已验证的手机号（打码展示）。 */
       phoneMasked: string
+      /** true = 老用户补全资料；false = 全新用户注册。 */
+      existing: boolean
+      /** 已设置的昵称；未设置为 null。 */
+      nickname: string | null
+      /** 已绑定的邀请人邀请码；未绑定为 null。 */
+      inviteCode: string | null
+      /** 是否已设置登录密码。 */
+      passwordSet: boolean
     }
 
 /** 发送短信验证码。只返回倒计时秒数，不返回验证码本身。 */
@@ -104,8 +112,8 @@ export function postSmsCode(body: { phone: string }) {
 
 /**
  * H5 短信登录（第一阶段）：手机号 + 验证码。
- * 已注册用户直接返回会话；未注册用户返回注册凭证，在同一页面填昵称、邀请码和密码完成注册，
- * 验证码不用重新获取。
+ * 已注册且资料齐全直接返回会话；新用户或缺项老用户返回凭证，
+ * 在同一页面补全昵称、邀请码和两次密码，验证码不用重新获取。
  */
 export function postSmsLogin(body: { phone: string; code: string }) {
   return request<unknown>({
@@ -115,12 +123,13 @@ export function postSmsLogin(body: { phone: string; code: string }) {
   }).then(readSmsLoginOutcome)
 }
 
-/** H5 短信注册（第二阶段）：凭证 + 昵称 + 邀请码 + 登录密码，完成建号与邀请绑定。 */
+/** H5 第二阶段：凭证 + 昵称 + 邀请码 + 两次登录密码，完成建号或补全资料。 */
 export function postSmsRegister(body: {
   registerTicket: string
   inviteCode: string
   nickname: string
   password: string
+  passwordConfirm: string
 }) {
   return request<unknown>({
     path: '/auth/sms/register',
@@ -159,13 +168,17 @@ export function postSetLoginPassword(body: { code: string; password: string }) {
 
 function readSmsLoginOutcome(data: unknown): SmsLoginOutcome {
   const record = asRecord(data)
-  if (record?.status === 'need_register') {
+  if (record?.status === 'need_profile') {
     const ticket = readString(record.registerTicket)
     if (!ticket) throw new ApiError('注册凭证无效，请重新登录')
     return {
-      status: 'need_register',
+      status: 'need_profile',
       registerTicket: ticket,
       phoneMasked: readString(record.phoneMasked),
+      existing: record.existing === true,
+      nickname: readString(record.nickname) || null,
+      inviteCode: readString(record.inviteCode) || null,
+      passwordSet: record.passwordSet === true,
     }
   }
   return { status: 'ok', session: readAuthSession(data) }

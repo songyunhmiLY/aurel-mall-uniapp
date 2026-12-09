@@ -30,7 +30,6 @@ import {
 } from '@/api/auth'
 import { takeAuthReturn } from '@/auth/require-login'
 import { resetTo, routes } from '@/navigation/routes'
-import { isMpWeixin } from '@/platform/mp-weixin'
 // #endif
 
 const user = useUserStore()
@@ -48,23 +47,12 @@ onLoad((query) => {
 onShow(() => {
   errorText.value = user.authError
   inviteDraft.value = readPendingInviteCode()
-  // #ifdef H5
-  // 老用户无登录密码时，验证码登录后必须设置密码，不能停留在登录页。
-  if (user.token && !user.passwordSet) resetTo(`${routes.loginPassword}?force=1`)
-  // #endif
 })
 
 function finishLogin(session: AuthSession) {
   acceptSession(session)
   // 服务端注册/登录时已经建立或确认邀请关系，避免 openAfterLogin 再跳注册页。
   markInviterBound(session.user.id)
-  // #ifdef H5
-  if (!isMpWeixin && !session.passwordSet) {
-    uni.showToast({ title: '请先设置登录密码', icon: 'none' })
-    resetTo(`${routes.loginPassword}?force=1`)
-    return
-  }
-  // #endif
   uni.showToast({ title: '登录成功', icon: 'none' })
   openAfterLogin()
 }
@@ -179,9 +167,13 @@ const smsCode = ref('')
 const codeCountdown = ref(0)
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
-/** 第二阶段：验证码已通过但手机号未注册，本页就地完成注册。 */
+/** 第二阶段：验证码已通过，本页就地补全昵称/邀请码/密码，不再输入验证码。 */
 const registerTicket = ref('')
 const phoneMasked = ref('')
+/** true = 老用户补全资料；false = 全新用户注册。 */
+const profileExisting = ref(false)
+/** 已绑定的邀请码：回填后不可更改。 */
+const inviteLocked = ref(false)
 const smsNickname = ref('')
 const smsInviteCode = ref('')
 const smsPassword = ref('')
@@ -263,7 +255,8 @@ async function onPasswordLogin() {
 
 /**
  * H5 验证码登录第一阶段：手机号 + 验证码。
- * 已注册 → 直接进应用；未注册 → 本页就地展开昵称、邀请码和密码，验证码保持有效。
+ * 已注册且三项齐全 → 直接进应用；新用户或缺项老用户 → 本页就地补全，
+ * 验证码只发一次且保持有效，补全阶段不再输入验证码。
  */
 async function onSmsLogin() {
   if (pending.value || registerTicket.value) return
@@ -281,11 +274,15 @@ async function onSmsLogin() {
   errorText.value = ''
   try {
     const outcome = await postSmsLogin({ phone, code })
-    if (outcome.status === 'need_register') {
+    if (outcome.status === 'need_profile') {
       registerTicket.value = outcome.registerTicket
       phoneMasked.value = outcome.phoneMasked
-      smsNickname.value = ''
-      smsInviteCode.value = inviteDraft.value
+      profileExisting.value = outcome.existing
+      // 已设置项回填；邀请码已绑定则锁定，不再让用户修改。
+      smsNickname.value = outcome.nickname || ''
+      smsInviteCode.value = outcome.inviteCode || inviteDraft.value
+      inviteLocked.value = Boolean(outcome.inviteCode)
+      // 密码不回显，两次都留空由用户重新确认。
       smsPassword.value = ''
       smsPasswordConfirm.value = ''
       return
@@ -298,7 +295,7 @@ async function onSmsLogin() {
   }
 }
 
-/** H5 注册第二阶段：昵称 + 邀请码 + 两次密码，完成建号与登录。 */
+/** H5 第二阶段：昵称 + 邀请码 + 两次密码，完成建号或补全资料并登录。 */
 async function onSmsRegister() {
   if (pending.value || !registerTicket.value) return
   const nickname = smsNickname.value.trim()
@@ -333,11 +330,12 @@ async function onSmsRegister() {
       inviteCode: invite,
       nickname,
       password,
+      passwordConfirm: confirm,
     })
-    uni.showToast({ title: '注册成功', icon: 'none' })
+    uni.showToast({ title: profileExisting.value ? '资料已完善' : '注册成功', icon: 'none' })
     finishLogin(session)
   } catch (error) {
-    errorText.value = noteAuthFailure(error, '注册未完成')
+    errorText.value = noteAuthFailure(error, profileExisting.value ? '资料完善失败' : '注册未完成')
   } finally {
     pending.value = false
   }
@@ -345,12 +343,14 @@ async function onSmsRegister() {
 
 function onSmsReset() {
   registerTicket.value = ''
-  phoneMasked.value = ''
-  smsNickname.value = ''
-  smsInviteCode.value = ''
-  smsPassword.value = ''
-  smsPasswordConfirm.value = ''
-  errorText.value = ''
+      phoneMasked.value = ''
+      profileExisting.value = false
+      inviteLocked.value = false
+      smsNickname.value = ''
+      smsInviteCode.value = ''
+      smsPassword.value = ''
+      smsPasswordConfirm.value = ''
+      errorText.value = ''
 }
 
 /** 暂不登录：回到登录前的页面；没有上一页就回首页。 */
@@ -445,8 +445,8 @@ function onSkipLogin() {
       <text class="auth-sub">
         {{
           loginMode === 'password'
-            ? '手机号 + 登录密码。首次使用请切换到验证码登录完成注册并设置密码。'
-            : '手机号 + 短信验证码。未注册手机号会直接在下方完成注册。'
+            ? '手机号 + 登录密码。未设置密码请先切到验证码登录完成注册或补全资料。'
+            : '手机号 + 短信验证码。已注册且资料齐全直接登录，否则在下方补全资料。'
         }}
       </text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
@@ -476,7 +476,7 @@ function onSkipLogin() {
         <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onPasswordLogin">
           {{ pending ? '登录中' : '登录' }}
         </view>
-        <text class="hint">还没有账号？切到「验证码登录」，手机号未注册时会直接完成注册。</text>
+        <text class="hint">还没有账号或尚未设置登录密码？切到「验证码登录」完成注册或补全资料。</text>
       </template>
 
       <template v-else>
@@ -516,11 +516,19 @@ function onSkipLogin() {
           <text class="hint">登录需要短信验证，仅用于订单核对与客服联系。扫邀请码打开时会自动带入邀请码。</text>
         </template>
 
-        <!-- 阶段二：验证码已通过，手机号未注册，本页就地完成注册 -->
+        <!-- 阶段二：验证码已通过，本页就地补全三项，不再输入验证码 -->
         <template v-else>
           <view class="sms-register">
-            <text class="sms-register__title">该手机号（{{ phoneMasked }}）尚未注册</text>
-            <text class="sms-register__sub">验证码已通过。填写昵称、邀请人的 6 位邀请码并设置登录密码，即完成注册并登录。</text>
+            <text class="sms-register__title">
+              {{ profileExisting ? '该手机号（' + phoneMasked + '）资料未完善' : '该手机号（' + phoneMasked + '）尚未注册' }}
+            </text>
+            <text class="sms-register__sub">
+              {{
+                profileExisting
+                  ? '验证码已通过。请补全昵称、邀请码和登录密码；已设置的项已回填，邀请码不可更改。'
+                  : '验证码已通过。填写昵称、邀请人的 6 位邀请码并设置登录密码，即完成注册并登录。'
+              }}
+            </text>
             <view class="field">
               <text class="field__label">昵称</text>
               <input
@@ -532,12 +540,14 @@ function onSkipLogin() {
               />
             </view>
             <view class="field">
-              <text class="field__label">邀请码</text>
+              <text class="field__label">邀请码{{ inviteLocked ? '（已设置，不可更改）' : '' }}</text>
               <input
                 v-model="smsInviteCode"
                 class="auth-input"
+                :class="{ 'auth-input--readonly': inviteLocked }"
                 maxlength="6"
                 type="number"
+                :disabled="inviteLocked"
                 placeholder="6 位数字邀请码（必填）"
               />
             </view>
@@ -562,7 +572,7 @@ function onSkipLogin() {
               />
             </view>
             <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSmsRegister">
-              {{ pending ? '注册中' : '完成注册并登录' }}
+              {{ pending ? '提交中' : profileExisting ? '完善资料并登录' : '完成注册并登录' }}
             </view>
             <text class="sms-register__back hit" @click="onSmsReset">返回修改手机号</text>
           </view>
@@ -661,6 +671,10 @@ function onSkipLogin() {
 
 .sms-code-row__btn.disabled {
   opacity: 0.4;
+}
+
+.auth-input--readonly {
+  opacity: 0.75;
 }
 
 .sms-register {
