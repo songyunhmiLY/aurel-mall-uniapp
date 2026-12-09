@@ -8,6 +8,7 @@ import AppFrame from '@/components/chrome/AppFrame.vue'
 import QtyStepper from '@/components/common/QtyStepper.vue'
 import ProductArt from '@/components/visual/ProductArt.vue'
 import { formatFen, yuanFen } from '@/demo/format'
+import { fitRichImages } from '@/demo/rich-html'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
 import { useAccessStore } from '@/stores/access'
@@ -46,23 +47,10 @@ function onGalleryChange(event: { detail: { current: number } }): void {
 function previewGallery(index: number): void {
   if (!gallery.value.length) return
   uni.previewImage({ urls: gallery.value, current: gallery.value[index] })
-}/**
- * 小程序 rich-text 不吃页面样式里的 img 标签选择器，插图会按原始尺寸溢出。
- * 直接给每个 img 注入内联 style，保证不撑破页面；已带 style 的图片在其前面拼接。
- */
-const richNodes = computed(() => {
-  const html = product.value?.body ?? ''
-  return html.replace(/<img\b([^>]*)>/gi, (_match, attrs: string) => {
-    const fit = 'max-width:100%;height:auto;'
-    if (/style=(["'])([\s\S]*?)\1/i.test(attrs)) {
-      return `<img${attrs.replace(
-        /style=(["'])([\s\S]*?)\1/i,
-        (_m2, quote: string, value: string) => `style=${quote}${fit}${value}${quote}`,
-      )}>`
-    }
-    return `<img style="${fit}"${attrs}>`
-  })
-})
+}
+
+/** 富文本插图统一注入内联 max-width，避免小程序 rich-text 按原始尺寸溢出。 */
+const richNodes = computed(() => fitRichImages(product.value?.body ?? ''))
 
 onLoad((query) => {
   const id = typeof query?.id === 'string' ? query.id : ''

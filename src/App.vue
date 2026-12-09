@@ -7,10 +7,12 @@ import { captureLaunchInviteCode } from '@/invite/code'
 import { needsInviteRegistration, registrationUrl } from '@/invite/registration'
 import { resetTo } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
+import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
 const messages = useMessageStore()
+const settings = useSettingsStore()
 
 function redirectUnregistered() {
   if (!needsInviteRegistration()) return
@@ -23,12 +25,14 @@ function redirectUnregistered() {
 
 onLaunch(() => {
   captureLaunchInviteCode()
+  void settings.load()
   if (getToken()) void refreshSignedInUser({ quiet: true })
 })
 
 onShow(() => {
   redirectUnregistered()
   // 打开或切回小程序时刷新未读数，首页铃铛与「我的」入口据此点亮红点。
+  void settings.load()
   void messages.refresh()
 })
 

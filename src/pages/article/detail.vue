@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { fetchHomeArticle } from '@/api/home'
 import { ApiError } from '@/api/http'
 import { sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { formatInstant } from '@/demo/format'
+import { fitRichImages } from '@/demo/rich-html'
 import { homeArticleKindClass, homeArticleKindLabel } from '@/home/labels'
 import type { HomeArticleDetail } from '@/types/home'
 
@@ -51,6 +52,9 @@ async function load() {
 function isMissing(error: unknown): boolean {
   return error instanceof ApiError && (error.statusCode === 404 || error.message === '内容不存在')
 }
+
+/** 正文插图统一注入内联 max-width，避免小程序 rich-text 按原始尺寸溢出。 */
+const richBody = computed(() => fitRichImages(article.value?.body ?? ''))
 </script>
 
 <template>
@@ -72,7 +76,7 @@ function isMissing(error: unknown): boolean {
         <view class="article-title">{{ article.title }}</view>
         <view class="article-date">{{ formatInstant(article.publishedAt) }}</view>
         <!-- 正文是富文本 HTML，后端写入时已做白名单净化 -->
-        <view class="article-body"><rich-text :nodes="article.body" /></view>
+        <view class="article-body"><rich-text :nodes="richBody" /></view>
       </view>
     </view>
   </AppFrame>

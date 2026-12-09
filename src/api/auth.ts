@@ -16,7 +16,6 @@ export interface AuthUser {
 export interface AuthSession {
   token: string
   user: AuthUser
-  /** 后台「商城开放」开关：true 时普通会员也能购买会员商城产品。 */
   mallOpenToNonMembers: boolean
   /** 是否已设置 H5 登录密码；false 时登录后强制设置。 */
   passwordSet: boolean

@@ -12,6 +12,7 @@ import MineIcon from '@/components/mine/MineIcon.vue'
 import { greetingName } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
+import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
 import type { HomeBanner as HomeBannerItem, HomeTicker } from '@/types/home'
@@ -21,6 +22,7 @@ import type { WelfareStatus } from '@/types/welfare'
 const user = useUserStore()
 const wallets = useWalletStore()
 const messages = useMessageStore()
+const settings = useSettingsStore()
 const banners = ref<HomeBannerItem[]>([])
 const tickers = ref<HomeTicker[]>([])
 const products = ref<ProductView[]>([])
@@ -28,8 +30,7 @@ const welfareStatus = ref<WelfareStatus | null>(null)
 let homeSeq = 0
 // 未登录显示「游客」，不再回退本地假昵称。
 const hello = computed(() => greetingName(user.token ? user.nickname || '用户' : '游客'))
-// 福利入口对所有用户展示；仅具备资格的登录用户显示礼盒动效。
-const canGrabWelfare = computed(() => true)
+const canGrabWelfare = computed(() => !settings.mallOpen)
 const welfareEntryAnimated = computed(() => Boolean(user.token && welfareStatus.value?.eligible))
 
 function refreshSignedIn() {

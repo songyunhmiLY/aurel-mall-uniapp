@@ -3,16 +3,19 @@ import { computed } from 'vue'
 import ProductArt from '@/components/visual/ProductArt.vue'
 import { formatFen, money } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
+import { useSettingsStore } from '@/stores/settings'
 import type { ProductView } from '@/types/product'
 
 const props = defineProps<{ products: ProductView[] }>()
 
-/**
- * 首页商品来自管理端勾选了「首页展示」的商品，不再截断。
- * 甄选专区单独横滑一段，全部好物按商城配置的混排顺序展示。
- */
-const startup = computed(() => props.products.filter((item) => item.zone === 'startup'))
-const feed = computed(() => props.products)
+const settings = useSettingsStore()
+
+const startup = computed(() =>
+  settings.mallOpen ? [] : props.products.filter((item) => item.zone === 'startup'),
+)
+const feed = computed(() =>
+  settings.mallOpen ? props.products.filter((item) => item.zone !== 'startup') : props.products,
+)
 
 function openProduct(item: ProductView) {
   openPage(withQuery(routes.productDetail, { id: item.id, zone: item.zone }))

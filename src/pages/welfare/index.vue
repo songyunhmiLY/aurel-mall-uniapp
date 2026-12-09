@@ -5,6 +5,7 @@ import { fetchWelfareEntry, fetchWelfareStatus, signupWelfare } from '@/api/welf
 import { sessionErrorMessage } from '@/auth/account-session'
 import { ensureLogin } from '@/auth/require-login'
 import AppFrame from '@/components/chrome/AppFrame.vue'
+import { fitRichImages } from '@/demo/rich-html'
 import { useUserStore } from '@/stores/user'
 import type { WelfareEntry, WelfareStatus } from '@/types/welfare'
 
@@ -29,6 +30,9 @@ const hint = computed(() => {
   if (!current.eligible) return '您暂不具备福利报名资格，暂时无法报名。'
   return pending.value ? '正在提交报名，请稍候。' : '点击按钮即可完成今日报名。'
 })
+
+/** 入口文案是富文本，插图统一注入内联 max-width，避免小程序溢出。 */
+const richCopy = computed(() => fitRichImages(entry.value?.copy ?? ''))
 
 onShow(() => {
   void load()
@@ -135,7 +139,7 @@ async function sign() {
     />
     <!-- 入口文案是富文本 HTML，后端写入时已做白名单净化；按配置原文展示。 -->
     <view v-if="entry?.published && entry.copy" class="welfare-entry-content">
-      <view class="welfare-copy"><rich-text :nodes="entry.copy" /></view>
+      <view class="welfare-copy"><rich-text :nodes="richCopy" /></view>
     </view>
     <view v-if="errorText" class="pad">
       <view class="notice">{{ errorText }}</view>
