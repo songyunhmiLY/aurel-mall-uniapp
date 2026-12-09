@@ -72,7 +72,7 @@
         "title" : "康链荟 KANGLINK",
         "router" : {
             "mode" : "hash",
-            "base" : "/h5/"
+            "base" : "./"
         },
         "devServer" : {
             "port" : 5173,
