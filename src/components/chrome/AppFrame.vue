@@ -36,13 +36,13 @@ const showBack = computed(() => (props.back == null ? !props.tab : props.back))
 // 需要认证的页面：进入时（或令牌被清空时）统一引导登录。
 // 用一个惰性标记避免「登录后回跳本页」时因 watch 再次触发跳登录。
 function guardAuth() {
-  if (props.auth && !user.token) ensureLogin()
+  if (props.auth && !user.token) ensureLogin(undefined, { replace: true })
 }
 onMounted(guardAuth)
 watch(
   () => user.token,
   (token) => {
-    if (props.auth && !token) ensureLogin()
+    if (props.auth && !token) ensureLogin(undefined, { replace: true })
   },
 )
 

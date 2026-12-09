@@ -1,5 +1,5 @@
 import { useUserStore } from '@/stores/user'
-import { openPage, routes } from '@/navigation/routes'
+import { openPage, replacePage, routes } from '@/navigation/routes'
 
 const RETURN_KEY = 'aurel_auth_return_url'
 
@@ -38,9 +38,12 @@ export function currentPageUrl(): string {
  * 需要认证的时机统一调用：已登录返回 true 继续执行；
  * 未登录则记录来源页、跳登录页，返回 false。避免各页面各写一套。
  */
-export function ensureLogin(returnUrl?: string): boolean {
+export function ensureLogin(returnUrl?: string, options?: { replace?: boolean }): boolean {
   if (useUserStore().token) return true
+  const path = currentPageUrl().split('?')[0] ?? ''
+  if (path === routes.login || path === routes.register) return false
   noteAuthReturn(returnUrl || currentPageUrl())
-  openPage(routes.login)
+  if (options?.replace) replacePage(routes.login)
+  else openPage(routes.login)
   return false
 }

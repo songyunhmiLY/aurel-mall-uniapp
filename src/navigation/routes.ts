@@ -63,6 +63,11 @@ export function openPage(url: string): void {
   uni.navigateTo({ url })
 }
 
+/** 替换当前页：用于游客进入需登录页面时，避免返回又落到未授权的页面。 */
+export function replacePage(url: string): void {
+  uni.redirectTo({ url })
+}
+
 export function resetTo(url: string): void {
   uni.reLaunch({ url })
 }
