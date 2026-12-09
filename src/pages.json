@@ -81,6 +81,10 @@
       "style": { "navigationBarTitleText": "支付密码设置", "navigationStyle": "custom" }
     },
     {
+      "path": "pages/settings/login-password",
+      "style": { "navigationBarTitleText": "登录密码", "navigationStyle": "custom" }
+    },
+    {
       "path": "pages/product/list",
       "style": { "navigationBarTitleText": "商品", "navigationStyle": "custom" }
     },

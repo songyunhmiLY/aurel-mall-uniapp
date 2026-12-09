@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
+import { getLoginPasswordStatus } from '@/api/auth'
 import { fetchKyc } from '@/api/kyc'
 import { fetchPaymentPassword } from '@/api/payment-password'
 import { ApiError, isAccountBlockedError } from '@/api/http'
 import { clearAuthSession, sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { openPage, resetTo, routes } from '@/navigation/routes'
+import { isMpWeixin } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
@@ -16,11 +18,21 @@ const passLab = computed(() =>
   passwordSet.value === null ? '' : passwordSet.value ? '已设置' : '未设置',
 )
 const accountLabel = computed(() => user.nickname || '已登录')
+const loginPasswordSet = ref(false)
 
 onShow(() => {
   void loadKyc()
   void loadPassword()
+  if (!isMpWeixin) void loadLoginPasswordStatus()
 })
+
+async function loadLoginPasswordStatus() {
+  try {
+    loginPasswordSet.value = (await getLoginPasswordStatus()).set
+  } catch {
+    loginPasswordSet.value = user.passwordSet
+  }
+}
 
 async function loadKyc() {
   try {
@@ -77,6 +89,11 @@ function logout() {
         <view class="list-cell hit" @click="openPage(routes.payPassword)">
           <text class="cell-body">支付密码设置</text>
           <text class="muted t-13">{{ passLab }}</text>
+          <view class="chevron" />
+        </view>
+        <view v-if="!isMpWeixin" class="list-cell hit" @click="openPage(routes.loginPassword)">
+          <text class="cell-body">登录密码</text>
+          <text class="muted t-13">{{ loginPasswordSet ? '已设置' : '未设置' }}</text>
           <view class="chevron" />
         </view>
       </view>

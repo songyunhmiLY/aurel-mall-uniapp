@@ -18,6 +18,8 @@ export interface AuthSession {
   user: AuthUser
   /** 后台「商城开放」开关：true 时普通会员也能购买会员商城产品。 */
   mallOpenToNonMembers: boolean
+  /** 是否已设置 H5 登录密码；false 时登录后强制设置。 */
+  passwordSet: boolean
 }
 
 /** 小程序 wx.login 的 code。手机号不参与这次登录。 */
@@ -101,11 +103,11 @@ export function postSmsCode(body: { phone: string }) {
 }
 
 /**
- * H5 短信登录（第一阶段）：手机号 + 验证码 + 昵称。
- * 已注册用户直接返回会话；未注册用户返回注册凭证，在同一页面填邀请码完成注册，
+ * H5 短信登录（第一阶段）：手机号 + 验证码。
+ * 已注册用户直接返回会话；未注册用户返回注册凭证，在同一页面填昵称、邀请码和密码完成注册，
  * 验证码不用重新获取。
  */
-export function postSmsLogin(body: { phone: string; code: string; nickname: string }) {
+export function postSmsLogin(body: { phone: string; code: string }) {
   return request<unknown>({
     path: '/auth/sms/login',
     method: 'POST',
@@ -113,12 +115,45 @@ export function postSmsLogin(body: { phone: string; code: string; nickname: stri
   }).then(readSmsLoginOutcome)
 }
 
-/** H5 短信注册（第二阶段）：注册凭证 + 邀请码，完成建号与邀请绑定。 */
-export function postSmsRegister(body: { registerTicket: string; inviteCode: string }) {
+/** H5 短信注册（第二阶段）：凭证 + 昵称 + 邀请码 + 登录密码，完成建号与邀请绑定。 */
+export function postSmsRegister(body: {
+  registerTicket: string
+  inviteCode: string
+  nickname: string
+  password: string
+}) {
   return request<unknown>({
     path: '/auth/sms/register',
     method: 'POST',
     data: body,
+  }).then(readAuthSession)
+}
+
+/** H5 手机号 + 登录密码登录。 */
+export function postPasswordLogin(body: { account: string; password: string }) {
+  return request<unknown>({
+    path: '/auth/password/login',
+    method: 'POST',
+    data: body,
+  }).then(readAuthSession)
+}
+
+/** 读取 H5 登录密码是否已设置。 */
+export function getLoginPasswordStatus() {
+  return request<{ set: boolean }>({
+    path: '/me/password',
+    method: 'GET',
+    withAuth: true,
+  })
+}
+
+/** 短信验证后设置或重设 H5 登录密码，返回刷新后的会话。 */
+export function postSetLoginPassword(body: { code: string; password: string }) {
+  return request<unknown>({
+    path: '/me/password',
+    method: 'POST',
+    data: body,
+    withAuth: true,
   }).then(readAuthSession)
 }
 
@@ -189,6 +224,7 @@ export function readAuthSession(data: unknown): AuthSession {
       member: userRecord.member,
     },
     mallOpenToNonMembers: record?.mallOpenToNonMembers === true,
+    passwordSet: record?.passwordSet === true,
   }
 }
 

@@ -25,6 +25,7 @@ export const routes = {
   agreements: '/pages/settings/agreements',
   privacy: '/pages/settings/privacy',
   payPassword: '/pages/settings/pay-password',
+  loginPassword: '/pages/settings/login-password',
   productList: '/pages/product/list',
   productDetail: '/pages/product/detail',
   checkout: '/pages/order/checkout',

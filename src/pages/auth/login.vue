@@ -22,7 +22,15 @@ import { readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '
 // #endif
 
 // #ifdef H5
-import { postSmsCode, postSmsLogin, postSmsRegister } from '@/api/auth'
+import {
+  postPasswordLogin,
+  postSmsCode,
+  postSmsLogin,
+  postSmsRegister,
+} from '@/api/auth'
+import { takeAuthReturn } from '@/auth/require-login'
+import { resetTo, routes } from '@/navigation/routes'
+import { isMpWeixin } from '@/platform/mp-weixin'
 // #endif
 
 const user = useUserStore()
@@ -40,12 +48,23 @@ onLoad((query) => {
 onShow(() => {
   errorText.value = user.authError
   inviteDraft.value = readPendingInviteCode()
+  // #ifdef H5
+  // 老用户无登录密码时，验证码登录后必须设置密码，不能停留在登录页。
+  if (user.token && !user.passwordSet) resetTo(`${routes.loginPassword}?force=1`)
+  // #endif
 })
 
 function finishLogin(session: AuthSession) {
   acceptSession(session)
   // 服务端注册/登录时已经建立或确认邀请关系，避免 openAfterLogin 再跳注册页。
   markInviterBound(session.user.id)
+  // #ifdef H5
+  if (!isMpWeixin && !session.passwordSet) {
+    uni.showToast({ title: '请先设置登录密码', icon: 'none' })
+    resetTo(`${routes.loginPassword}?force=1`)
+    return
+  }
+  // #endif
   uni.showToast({ title: '登录成功', icon: 'none' })
   openAfterLogin()
 }
@@ -150,18 +169,34 @@ function onMiniReset() {
 // #endif
 
 // #ifdef H5
+type H5LoginMode = 'password' | 'sms'
+/** 默认密码登录，可切到验证码登录；新用户走验证码注册并设置密码。 */
+const loginMode = ref<H5LoginMode>('password')
+const passwordPhone = ref('')
+const passwordValue = ref('')
 const smsPhone = ref('')
 const smsCode = ref('')
-const smsNickname = ref('')
-const smsInviteCode = ref('')
-/** 非空表示阶段一已验证通过、本页展开邀请码输入（阶段二）。 */
-const registerTicket = ref('')
-const phoneMasked = ref('')
 const codeCountdown = ref(0)
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
+/** 第二阶段：验证码已通过但手机号未注册，本页就地完成注册。 */
+const registerTicket = ref('')
+const phoneMasked = ref('')
+const smsNickname = ref('')
+const smsInviteCode = ref('')
+const smsPassword = ref('')
+const smsPasswordConfirm = ref('')
+
+const PHONE_RE = /^1[3-9]\d{9}$/
+const PASSWORD_RE = /^\S{6,64}$/
 /** 服务端重发冷却是 60 秒；倒计时只作用于「获取验证码」按钮。 */
 const RESEND_COOLDOWN_SECONDS = 60
+
+function switchLoginMode(mode: H5LoginMode) {
+  if (pending.value) return
+  loginMode.value = mode
+  errorText.value = ''
+}
 
 function startCountdown() {
   if (countdownTimer) clearInterval(countdownTimer)
@@ -185,7 +220,7 @@ onUnload(() => {
 async function onSendSmsCode() {
   if (pending.value || codeCountdown.value > 0 || registerTicket.value) return
   const phone = smsPhone.value.trim()
-  if (!/^1[3-9]\d{9}$/.test(phone)) {
+  if (!PHONE_RE.test(phone)) {
     errorText.value = '请输入正确的 11 位手机号'
     return
   }
@@ -202,16 +237,39 @@ async function onSendSmsCode() {
   }
 }
 
+/** H5 默认登录：手机号 + 登录密码。 */
+async function onPasswordLogin() {
+  if (pending.value) return
+  const phone = passwordPhone.value.trim()
+  const password = passwordValue.value.trim()
+  if (!PHONE_RE.test(phone)) {
+    errorText.value = '请输入正确的 11 位手机号'
+    return
+  }
+  if (!PASSWORD_RE.test(password)) {
+    errorText.value = '密码需为 6–64 位且不含空格'
+    return
+  }
+  pending.value = true
+  errorText.value = ''
+  try {
+    finishLogin(await postPasswordLogin({ account: phone, password }))
+  } catch (error) {
+    errorText.value = noteAuthFailure(error, '账号或密码不正确')
+  } finally {
+    pending.value = false
+  }
+}
+
 /**
- * H5 短信登录第一阶段：手机号 + 验证码 + 昵称。
- * 已注册 → 直接进应用；未注册 → 本页就地展开邀请码，验证码保持有效、无需重新获取。
+ * H5 验证码登录第一阶段：手机号 + 验证码。
+ * 已注册 → 直接进应用；未注册 → 本页就地展开昵称、邀请码和密码，验证码保持有效。
  */
 async function onSmsLogin() {
   if (pending.value || registerTicket.value) return
   const phone = smsPhone.value.trim()
   const code = smsCode.value.trim()
-  const nickname = smsNickname.value.trim()
-  if (!/^1[3-9]\d{9}$/.test(phone)) {
+  if (!PHONE_RE.test(phone)) {
     errorText.value = '请输入正确的 11 位手机号'
     return
   }
@@ -219,18 +277,17 @@ async function onSmsLogin() {
     errorText.value = '请输入 6 位短信验证码'
     return
   }
-  if (!nickname) {
-    errorText.value = '请填写昵称'
-    return
-  }
   pending.value = true
   errorText.value = ''
   try {
-    const outcome = await postSmsLogin({ phone, code, nickname })
+    const outcome = await postSmsLogin({ phone, code })
     if (outcome.status === 'need_register') {
       registerTicket.value = outcome.registerTicket
       phoneMasked.value = outcome.phoneMasked
+      smsNickname.value = ''
       smsInviteCode.value = inviteDraft.value
+      smsPassword.value = ''
+      smsPasswordConfirm.value = ''
       return
     }
     finishLogin(outcome.session)
@@ -241,12 +298,31 @@ async function onSmsLogin() {
   }
 }
 
-/** H5 短信注册第二阶段：凭证 + 邀请码，在同一个页面完成。 */
+/** H5 注册第二阶段：昵称 + 邀请码 + 两次密码，完成建号与登录。 */
 async function onSmsRegister() {
   if (pending.value || !registerTicket.value) return
+  const nickname = smsNickname.value.trim()
   const invite = smsInviteCode.value.trim()
+  const password = smsPassword.value.trim()
+  const confirm = smsPasswordConfirm.value.trim()
+  if (!nickname || /\s/.test(nickname)) {
+    errorText.value = '请填写昵称（不能包含空格）'
+    return
+  }
+  if (nickname.length > 32) {
+    errorText.value = '昵称最多 32 个字符'
+    return
+  }
   if (!isInviteCode(invite)) {
     errorText.value = '请填写 6 位数字邀请码'
+    return
+  }
+  if (!PASSWORD_RE.test(password)) {
+    errorText.value = '密码需为 6–64 位且不含空格'
+    return
+  }
+  if (password !== confirm) {
+    errorText.value = '两次输入的密码不一致'
     return
   }
   pending.value = true
@@ -255,6 +331,8 @@ async function onSmsRegister() {
     const session = await postSmsRegister({
       registerTicket: registerTicket.value,
       inviteCode: invite,
+      nickname,
+      password,
     })
     uni.showToast({ title: '注册成功', icon: 'none' })
     finishLogin(session)
@@ -268,10 +346,21 @@ async function onSmsRegister() {
 function onSmsReset() {
   registerTicket.value = ''
   phoneMasked.value = ''
+  smsNickname.value = ''
   smsInviteCode.value = ''
+  smsPassword.value = ''
+  smsPasswordConfirm.value = ''
   errorText.value = ''
 }
 
+/** 暂不登录：回到登录前的页面；没有上一页就回首页。 */
+function onSkipLogin() {
+  if (pending.value) return
+  takeAuthReturn()
+  const pages = getCurrentPages()
+  if (pages.length > 1) uni.navigateBack()
+  else resetTo(routes.home)
+}
 // #endif
 </script>
 
@@ -338,79 +427,149 @@ function onSmsReset() {
     <!-- #ifdef H5 -->
     <view class="auth-page">
       <text class="auth-brand">KANGLINK</text>
-      <text class="auth-title">欢迎回来</text>
-      <text class="auth-sub">手机号 + 短信验证码登录。新用户在本页填写邀请码即可完成注册，所有用户都由邀请产生。</text>
+      <text class="auth-title">登录 / 注册</text>
+      <view class="auth-tabs">
+        <view
+          class="auth-tab hit"
+          :class="{ 'auth-tab--active': loginMode === 'password' }"
+          @click="switchLoginMode('password')"
+          >密码登录</view
+        >
+        <view
+          class="auth-tab hit"
+          :class="{ 'auth-tab--active': loginMode === 'sms' }"
+          @click="switchLoginMode('sms')"
+          >验证码登录</view
+        >
+      </view>
+      <text class="auth-sub">
+        {{
+          loginMode === 'password'
+            ? '手机号 + 登录密码。首次使用请切换到验证码登录完成注册并设置密码。'
+            : '手机号 + 短信验证码。未注册手机号会直接在下方完成注册。'
+        }}
+      </text>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
 
-      <view class="field">
-        <text class="field__label">手机号</text>
-        <input
-          v-model="smsPhone"
-          class="auth-input"
-          maxlength="11"
-          type="number"
-          placeholder="11 位手机号"
-          :disabled="!!registerTicket"
-        />
-      </view>
-      <view class="field">
-        <text class="field__label">短信验证码</text>
-        <view class="sms-code-row">
+      <template v-if="loginMode === 'password'">
+        <view class="field">
+          <text class="field__label">手机号</text>
           <input
-            v-model="smsCode"
-            class="auth-input sms-code-row__input"
-            maxlength="6"
+            v-model="passwordPhone"
+            class="auth-input"
+            maxlength="11"
             type="number"
-            placeholder="6 位验证码"
-            :disabled="!!registerTicket"
+            placeholder="11 位手机号"
           />
-          <view
-            class="sms-code-row__btn hit"
-            :class="{ disabled: codeCountdown > 0 || pending || !!registerTicket }"
-            @click="onSendSmsCode"
-          >
-            {{ codeCountdown > 0 ? `${codeCountdown}s 后重发` : '获取验证码' }}
-          </view>
         </view>
-      </view>
-      <view class="field">
-        <text class="field__label">昵称</text>
-        <input
-          v-model="smsNickname"
-          class="auth-input"
-          maxlength="32"
-          type="text"
-          placeholder="必填，用于展示"
-          :disabled="!!registerTicket"
-        />
-      </view>
+        <view class="field">
+          <text class="field__label">登录密码</text>
+          <input
+            v-model="passwordValue"
+            class="auth-input"
+            maxlength="64"
+            password
+            placeholder="6–64 位，不含空格"
+            @confirm="onPasswordLogin"
+          />
+        </view>
+        <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onPasswordLogin">
+          {{ pending ? '登录中' : '登录' }}
+        </view>
+        <text class="hint">还没有账号？切到「验证码登录」，手机号未注册时会直接完成注册。</text>
+      </template>
 
-      <!-- 阶段二：验证码已通过，就地展开邀请码，无需重新获取验证码 -->
-      <template v-if="registerTicket">
-        <view class="sms-register">
-          <text class="sms-register__title">该手机号（{{ phoneMasked }}）尚未注册</text>
-          <text class="sms-register__sub">验证码已验证通过。填写邀请人的 6 位邀请码即可完成注册，验证码保持有效、无需重新获取。</text>
+      <template v-else>
+        <template v-if="!registerTicket">
           <view class="field">
-            <text class="field__label">邀请码</text>
+            <text class="field__label">手机号</text>
             <input
-              v-model="smsInviteCode"
+              v-model="smsPhone"
               class="auth-input"
-              maxlength="6"
+              maxlength="11"
               type="number"
-              placeholder="6 位数字邀请码（必填）"
+              placeholder="11 位手机号"
             />
           </view>
-          <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSmsRegister">
-            {{ pending ? '注册中' : '完成注册' }}
+          <view class="field">
+            <text class="field__label">短信验证码</text>
+            <view class="sms-code-row">
+              <input
+                v-model="smsCode"
+                class="auth-input sms-code-row__input"
+                maxlength="6"
+                type="number"
+                placeholder="6 位验证码"
+              />
+              <view
+                class="sms-code-row__btn hit"
+                :class="{ disabled: codeCountdown > 0 || pending }"
+                @click="onSendSmsCode"
+              >
+                {{ codeCountdown > 0 ? `${codeCountdown}s 后重发` : '获取验证码' }}
+              </view>
+            </view>
           </view>
-          <text class="sms-register__back hit" @click="onSmsReset">返回修改手机号</text>
-        </view>
-      </template>
-      <view v-else class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSmsLogin">
-        {{ pending ? '登录中' : '登录 / 下一步' }}
-      </view>
+          <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSmsLogin">
+            {{ pending ? '登录中' : '登录 / 下一步' }}
+          </view>
+          <text class="hint">登录需要短信验证，仅用于订单核对与客服联系。扫邀请码打开时会自动带入邀请码。</text>
+        </template>
 
-      <text class="hint">登录需要短信验证，仅用于订单核对与客服联系。扫邀请码打开时会自动带入邀请码。</text>
+        <!-- 阶段二：验证码已通过，手机号未注册，本页就地完成注册 -->
+        <template v-else>
+          <view class="sms-register">
+            <text class="sms-register__title">该手机号（{{ phoneMasked }}）尚未注册</text>
+            <text class="sms-register__sub">验证码已通过。填写昵称、邀请人的 6 位邀请码并设置登录密码，即完成注册并登录。</text>
+            <view class="field">
+              <text class="field__label">昵称</text>
+              <input
+                v-model="smsNickname"
+                class="auth-input"
+                maxlength="32"
+                type="text"
+                placeholder="必填，不能包含空格"
+              />
+            </view>
+            <view class="field">
+              <text class="field__label">邀请码</text>
+              <input
+                v-model="smsInviteCode"
+                class="auth-input"
+                maxlength="6"
+                type="number"
+                placeholder="6 位数字邀请码（必填）"
+              />
+            </view>
+            <view class="field">
+              <text class="field__label">设置登录密码</text>
+              <input
+                v-model="smsPassword"
+                class="auth-input"
+                maxlength="64"
+                password
+                placeholder="6–64 位，不含空格"
+              />
+            </view>
+            <view class="field">
+              <text class="field__label">确认登录密码</text>
+              <input
+                v-model="smsPasswordConfirm"
+                class="auth-input"
+                maxlength="64"
+                password
+                placeholder="再次输入登录密码"
+              />
+            </view>
+            <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSmsRegister">
+              {{ pending ? '注册中' : '完成注册并登录' }}
+            </view>
+            <text class="sms-register__back hit" @click="onSmsReset">返回修改手机号</text>
+          </view>
+        </template>
+      </template>
+
+      <view class="auth-skip hit" @click="onSkipLogin">暂不登录</view>
     </view>
     <!-- #endif -->
 
@@ -426,6 +585,37 @@ function onSmsReset() {
 </template>
 
 <style scoped>
+.auth-tabs {
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.auth-tab {
+  flex: 1;
+  padding: 10px 0;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid rgba(243, 246, 247, 0.18);
+  color: #8a9197;
+  font-size: 14px;
+}
+
+.auth-tab--active {
+  border-color: rgba(245, 226, 176, 0.55);
+  background: rgba(245, 226, 176, 0.12);
+  color: #f5e2b0;
+}
+
+.auth-skip {
+  display: block;
+  margin-top: 18px;
+  text-align: center;
+  color: #8a9197;
+  font-size: 13px;
+}
+
 .nickname-row {
   display: flex;
   flex-direction: row;
