@@ -28,6 +28,7 @@ import {
   postSmsLogin,
   postSmsRegister,
 } from '@/api/auth'
+import { refreshSignedInUser } from '@/auth/refresh-session'
 import { takeAuthReturn } from '@/auth/require-login'
 import { resetTo, routes } from '@/navigation/routes'
 // #endif
@@ -45,6 +46,15 @@ onLoad((query) => {
 })
 
 onShow(() => {
+  // #ifdef H5
+  // 邀请链接的 hash 指向登录页；已登录用户不该停留登录/注册页。
+  // 等会话刷新结束再判断，避免 token 已失效时误跳到受保护页又被踢回，形成来回跳。
+  if (user.token) {
+    void refreshSignedInUser({ quiet: true }).then(() => {
+      if (user.token) resetTo(routes.mine)
+    })
+  }
+  // #endif
   errorText.value = user.authError
   inviteDraft.value = readPendingInviteCode()
 })

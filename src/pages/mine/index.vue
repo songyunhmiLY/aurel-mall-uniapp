@@ -100,28 +100,49 @@ function openWallet() {
   if (ensureLogin()) openPage(routes.wallet)
 }
 
-/** 点击昵称弹窗修改（微信端 showModal editable；默认「微信用户」时清空引导填写）。 */
+const nicknameModalOpen = ref(false)
+const nicknameDraft = ref('')
+
+async function saveNickname(nickname: string) {
+  if (!nickname) return
+  try {
+    await postProfile({ nickname })
+    user.nickname = nickname
+    uni.showToast({ title: '已保存', icon: 'none' })
+  } catch (error) {
+    uni.showToast({ title: apiErrorMessage(error, '昵称保存失败'), icon: 'none' })
+  }
+}
+
+/** 点击昵称/编辑图标修改：小程序用 showModal editable；H5 用自定义输入弹窗。 */
 function editNickname() {
   if (!user.token) return
-  if (!isMpWeixin) return
-  uni.showModal({
-    title: '修改昵称',
-    editable: true,
-    placeholderText: '输入新昵称（最长 32 字）',
-    content: user.nickname === '微信用户' ? '' : user.nickname,
-    success: async (res) => {
-      if (!res.confirm) return
-      const nickname = (asRecord(res)?.content as string | undefined)?.trim() ?? ''
-      if (!nickname) return
-      try {
-        await postProfile({ nickname })
-        user.nickname = nickname
-        uni.showToast({ title: '已保存', icon: 'none' })
-      } catch (error) {
-        uni.showToast({ title: apiErrorMessage(error, '昵称保存失败'), icon: 'none' })
-      }
-    },
-  })
+  if (isMpWeixin) {
+    uni.showModal({
+      title: '修改昵称',
+      editable: true,
+      placeholderText: '输入新昵称（最长 32 字）',
+      content: user.nickname === '微信用户' ? '' : user.nickname,
+      success: (res) => {
+        if (!res.confirm) return
+        const nickname = (asRecord(res)?.content as string | undefined)?.trim() ?? ''
+        void saveNickname(nickname)
+      },
+    })
+    return
+  }
+  nicknameDraft.value = user.nickname === '微信用户' ? '' : user.nickname
+  nicknameModalOpen.value = true
+}
+
+function confirmNickname() {
+  const nickname = nicknameDraft.value.trim()
+  nicknameModalOpen.value = false
+  if (!nickname) {
+    uni.showToast({ title: '请输入昵称', icon: 'none' })
+    return
+  }
+  void saveNickname(nickname)
 }
 </script>
 
@@ -133,7 +154,7 @@ function editNickname() {
         <view class="flex-1">
           <view class="hit nickname-line" @click="user.token ? editNickname() : ensureLogin()">
             <text class="t-20 fw-6">{{ user.token ? user.nickname || '用户' : '游客' }}</text>
-            <text v-if="isMpWeixin && user.token" class="muted-2 t-12">✎</text>
+            <text v-if="user.token" class="nickname-edit" aria-label="修改昵称">✎</text>
           </view>
           <view class="mine-phoneline">
             <text v-if="user.phone" class="muted-2 t-13">{{ user.phone }}</text>
@@ -229,6 +250,32 @@ function editNickname() {
         </view>
       </view>
     </view>
+    <template #overlay>
+      <!-- #ifdef H5 -->
+      <view v-if="nicknameModalOpen" class="nickname-mask" @click="nicknameModalOpen = false">
+        <view class="nickname-dialog" @click.stop>
+          <text class="nickname-dialog__title">修改昵称</text>
+          <input
+            v-model="nicknameDraft"
+            class="nickname-dialog__input"
+            maxlength="32"
+            placeholder="输入新昵称（最长 32 字）"
+            @confirm="confirmNickname"
+          />
+          <view class="nickname-dialog__actions">
+            <text
+              class="nickname-dialog__btn nickname-dialog__btn--cancel hit"
+              @click="nicknameModalOpen = false"
+            >取消</text>
+            <text
+              class="nickname-dialog__btn nickname-dialog__btn--save hit"
+              @click="confirmNickname"
+            >保存</text>
+          </view>
+        </view>
+      </view>
+      <!-- #endif -->
+    </template>
   </AppFrame>
 </template>
 
@@ -285,5 +332,80 @@ function editNickname() {
   font-size: 18px;
   color: #c5d9d6;
   line-height: 1;
+}
+
+/* 昵称后的小编辑图标：仅登录用户可见，游客不显示。 */
+.nickname-edit {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #9fb8b4;
+  line-height: 1;
+}
+
+/* H5 昵称修改弹窗：覆盖在页面浮层之上。 */
+.nickname-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 14, 19, 0.72);
+}
+
+.nickname-dialog {
+  width: 78%;
+  max-width: 340px;
+  padding: 20px;
+  border-radius: 14px;
+  background: #1f2429;
+  border: 1px solid rgba(197, 217, 214, 0.18);
+}
+
+.nickname-dialog__title {
+  display: block;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #f2f5f4;
+  margin-bottom: 16px;
+}
+
+.nickname-dialog__input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: rgba(197, 217, 214, 0.1);
+  border: 1px solid rgba(197, 217, 214, 0.28);
+  color: #f2f5f4;
+  font-size: 14px;
+}
+
+.nickname-dialog__actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.nickname-dialog__btn {
+  flex: 1;
+  height: 38px;
+  line-height: 38px;
+  text-align: center;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.nickname-dialog__btn--cancel {
+  background: rgba(197, 217, 214, 0.12);
+  color: #c5d9d6;
+}
+
+.nickname-dialog__btn--save {
+  background: var(--gold, #d4af37);
+  color: #1a1e23;
+  font-weight: 600;
 }
 </style>
