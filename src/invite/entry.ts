@@ -7,7 +7,7 @@ export function inviteRegisterPath(code: string): string {
 
 /**
  * 二维码内容。
- * H5 是带 ?inviteCode= 的预览地址，扫码打开注册页。
+ * H5 是带 ?inviteCode= 的访问地址，扫码打开注册页。
  * 小程序是页面路径和查询；正式小程序码以后再打包，这里不新增后端接口。
  */
 export function inviteQrText(code: string): string {

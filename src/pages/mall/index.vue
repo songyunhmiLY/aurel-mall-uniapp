@@ -7,10 +7,10 @@ import AppFrame from '@/components/chrome/AppFrame.vue'
 import ProductArt from '@/components/visual/ProductArt.vue'
 import { money } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 import type { ProductView } from '@/types/product'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const products = ref<ProductView[]>([])
 const category = ref('全部')
 const keyword = ref('')
@@ -137,7 +137,7 @@ function clearSearch() {
               <text v-if="item.zone === 'mall'" class="pv-badge">PV {{ pvText(item.pvFen) }}</text>
               <text v-else class="pt-tag">成为会员</text>
             </view>
-            <text v-if="item.zone === 'mall' && !preview.canBuyMall" class="pt-lock"
+            <text v-if="item.zone === 'mall' && !access.canBuyMall" class="pt-lock"
               >仅会员可下单</text
             >
           </view>

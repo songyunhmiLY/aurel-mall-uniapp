@@ -1,11 +1,11 @@
 # 奥瑞尔经销商城用户端
 
-uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序。H5 只作为开发预览：保留预览口令闸和宽屏手机框，不提供微信网页授权，也不发公众号模板消息。
+uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序；H5 是同一套代码的浏览器版本，宽屏下收进居中的手机框。H5 使用手机号短信验证码登录，不提供微信网页授权，也不发公众号模板消息。
 
 对接 `aurel-mall-api` 的 `/api/v1`。成功响应是 `{ code: 0, message, data }`，失败时 HTTP 状态与 `code` 相同。
 
 - 小程序登录：`wx.login` 后 `POST /api/v1/auth/mini/login`，body `{ "code": "<wx.login 的 code>" }`。之后的用户接口带 `Authorization: Bearer`。已有会话时，手机号按钮调用 `POST /api/v1/auth/mini/phone`，body `{ "code": "<手机号快速验证的 code>" }`。手机号不是登录键。停用账号返回 401「账号已停用」，不保存令牌。
-- H5 预览：口令闸通过后 `POST /api/v1/auth/preview/login`，body 只有 `{ "subject" }`。`subject` 是 1–64 位字母、数字、点、下划线或中划线，可以是 `preview-member`、`preview-nonmember`，也可以是已有测试用户，例如 `wx.LuckyPanda000`。登录页和注册页保留这两个快捷按钮，也可以填写账号。模拟用户的预览口令是 `123456`，只在 H5 页面上核对：不对就提示「账号或密码不正确」，并且不请求接口。接口失败时展示接口返回的文案。密码不进入请求，也不入库。会员标识用返回的 `user.member`，不按 subject 名称推断。上次成功使用的 subject 会记在本地，刷新会话时继续用它。`ALLOW_PREVIEW_AUTH` 关闭时返回 403，文案含「已忽略」，页面展示该原因并保持未登录。这不是微信网页授权。
+- H5 登录：`POST /api/v1/auth/sms/code` 发送短信验证码，`POST /api/v1/auth/sms/login` 登录；新用户再由同页填邀请码完成注册。已有令牌时 `GET /api/v1/auth/session` 恢复用户资料并续期。会员标识只取登录响应里的 `user.member`。H5 没有开发预览身份、账号密码登录或站点口令闸，也不是微信网页授权。
 - 实名：`GET` / `POST /api/v1/me/kyc`。提交 `{ "realName", "idNumber", "mobile" }`，读取 `realName`、`idNumber`、`mobile`、`verified`。
 - 地址：`GET` / `POST /api/v1/me/addresses`，`PUT` / `DELETE /api/v1/me/addresses/:id`。写入 `contactName`、`contactPhone`、`province`、`city`、`district`、`detail`、`isDefault`。设为默认是 `POST /api/v1/me/addresses/:id/default`。
 - 商品：登录后 `GET /api/v1/catalog/products?zone=startup|mall|all` 和 `GET /api/v1/catalog/products/:id`。使用 `priceFen`、`pvFen`、`freightFen`、`stockQuantity`、`subtitle`、`coverUrl`、`category`。金额是分，商城 `pvFen` 的 100 等于 1 PV，不是售价。`zone` 不传或传 `all` 时创业专区与会员商城混排返回，这是商城页的默认列表；注册用户都能浏览，非会员下单商城商品时才提示「该产品只有会员才能下单」。未上架或不存在是 404。
@@ -16,12 +16,12 @@ uni-app（Vue 3 + TypeScript）用户端。正式交付是微信小程序。H5 �
 - 收款账户：`GET` / `PUT /api/v1/me/bank-account`，字段是 `accountName`、`bankName`、`accountNo`、`branchName`。未设置时 `data` 为 `null`。
 - 提现：会员且已实名才能申请。`POST /api/v1/me/withdrawals` 的 body 是 `{ amountFen }`，最低 10000 分。列表和详情是 `GET /api/v1/me/withdrawals` 与 `GET /api/v1/me/withdrawals/:id`。状态是 `pending`、`rejected`、`paid`。打款结果在 `settlement`，未处理时为 `null`。手续费在打款时才确定，申请页不展示锁定手续费。系统不自动打款。
 - 订单：`POST /api/v1/orders`，body `{ zone, addressId, items: [{ productId, quantity }] }`。列表 `GET /api/v1/orders?page=&pageSize=`，详情 `GET /api/v1/orders/:id`。金额字段是 JSON 数字，单位是分。状态是 `pending_payment`、`paid`、`shipped`、`closed`。
-- 支付：`POST /api/v1/orders/:id/pay`。来源顺序由服务端固定。账户够付时 `wechat` 为 `null` 且订单为 `paid`；否则 `wechat.amountFen` 是微信部分。H5 预览在商户证书未配置时用 `POST /api/v1/payments/wechat/sandbox/succeed|fail`，body `{ payNo }`。不实现微信网页授权。`POST /api/v1/orders/:id/cancel` 与 `POST /api/v1/orders/:id/timeout` 只用于仍待支付的订单，本阶段不自动关单。
+- 支付：`POST /api/v1/orders/:id/pay`。来源顺序由服务端固定。账户够付时 `wechat` 为 `null` 且订单为 `paid`；否则 `wechat.amountFen` 是微信部分。H5 不实现微信网页授权，微信支付部分需在小程序内完成。`POST /api/v1/orders/:id/cancel` 与 `POST /api/v1/orders/:id/timeout` 只用于仍待支付的订单，本阶段不自动关单。
 - 商城退款：只有会员商城里已支付或已发货的订单可以 `POST /api/v1/orders/:id/refunds`。创业专区不提供退款。列表和详情是 `GET /api/v1/me/refunds` 与 `GET /api/v1/me/refunds/:id`。申请时展示 `deductionHint`，不把运费自动算进减扣。审核后的金额字段以接口返回为准。已发放的奖励不在用户端回滚或展示。
 - 订阅消息：只在微信小程序里使用。已登录后 `GET /api/v1/notifications/subscribe-templates` 返回 `{ templates: [{ event, templateId, page }] }`。申请退款请求 `refund_result`，申请提现请求 `withdrawal_outcome`，支付成功请求 `order_paid`、`order_shipped`（创业专区再加幸运返还），三种钱包入账一直一起请求。已支付还没发货时，订单详情有「订阅发货通知」按钮，只补一次 `order_shipped`。`wx.requestSubscribeMessage` 只用 `templateId`，一次最多 3 个。H5 不请求这个接口。列表为空、用户拒绝或授权失败都不改变退款、提现和支付的结果。
 - 创业团队：登录后 `GET /api/v1/me/team`。`marketCount` 是数字。`totalPerformanceFen` 与每个市场的 `monthPerformanceFen`、`recent7DaysPerformanceFen`、`todayPerformanceFen` 都是十进制字符串，单位分。市场只有 `name`，是该市场直接下级的称呼。没有市场时 `markets` 为空。
-- 福利专场：登录后首页入口读取 `GET /api/v1/me/welfare/entry` 的 `copy` 与 `imageUrl`。页面读取 `GET /api/v1/me/welfare`，报名是 `POST /api/v1/me/welfare/signups`。这两处 `data` 只使用 `eligible` 和 `signedUpToday`。不具备资格时展示「不具备资格」，「抢红包」不可点，也不发起报名。具备资格且当天未报名时，点击立即报名。当天已报名只反映这一状态，重复点击不会变成第二次报名。不展示轮次、上限、已领金额或剩余名额。自然日由接口决定。
-- 联合创始人：登录后 `GET /api/v1/me/cofounder`。首页卡片只用 `entry.copy` 和 `entry.imageUrls` 的第一张。介绍页用 `intro.title`、`intro.body`、`intro.imageUrls`，以及 `enrolled`、`button.available`、`button.reason`、`activationAmountFen`（十进制字符串，单位分）。已开通只显示「你已是联合创始人」，不再发起支付。未开通且 `button.available` 为 false 时，「成为联合创始人」不可点，并按 `reason` 说明（`cap_full`、`closed`、`amount_unset`、`not_member`、`already_enrolled`）。可开通时 `POST /api/v1/me/cofounder/activations`，`purpose` 为 `cofounder_activation`，`orderId` 为 null。小程序用返回的 JSAPI 字段调起微信支付；H5 预览在 `mode` 为 `sandbox` 时仍用 `POST /api/v1/payments/wechat/sandbox/succeed|fail`。不使用积分、提现或消费账户，也不实现微信网页授权。名额、来源和分红不在这个页面展示。登录响应不增加联合创始人字段。
+- 福利专场：登录后首页入口读取 `GET /api/v1/me/welfare/entry` 的 `copy` 与 `imageUrl`。页面读取 `GET /api/v1/me/welfare`，报名是 `POST /api/v1/me/welfare/signups`。这两处 `data` 只使用 `eligible` 和 `signedUpToday`。不具备资格时展示「不具备资格」，「立即报名」不可点，也不发起报名。具备资格且当天未报名时，点击立即报名。当天已报名只反映这一状态，重复点击不会变成第二次报名。不展示轮次、上限、已领金额或剩余名额。自然日由接口决定。
+- 联合创始人：登录后 `GET /api/v1/me/cofounder`。首页卡片只用 `entry.copy` 和 `entry.imageUrls` 的第一张。介绍页用 `intro.title`、`intro.body`、`intro.imageUrls`，以及 `enrolled`、`button.available`、`button.reason`、`activationAmountFen`（十进制字符串，单位分）。已开通只显示「你已是联合创始人」，不再发起支付。未开通且 `button.available` 为 false 时，「成为联合创始人」不可点，并按 `reason` 说明（`cap_full`、`closed`、`amount_unset`、`not_member`、`already_enrolled`）。可开通时 `POST /api/v1/me/cofounder/activations`，`purpose` 为 `cofounder_activation`，`orderId` 为 null。小程序用返回的 JSAPI 字段调起微信支付；H5 不发起支付，提示到小程序内完成。不使用积分、提现或消费账户，也不实现微信网页授权。名额、来源和分红不在这个页面展示。登录响应不增加联合创始人字段。
 
 不提供报单、幸运返还、奖励明细或职位页面。联合创始人身份不出现在「我的」或其他页面。当前用户自己的邀请码只读登录响应里的 `user.inviteCode`。会员编号是登录响应里的 `user.id`，用于消费划转。
 
@@ -102,8 +102,7 @@ https://api.example.com/api/v1
 两种改法，任选其一，改完后停掉再重新运行：
 
 1. **环境变量（命令行，以及会读取 Vite env 的 HBuilder X 运行）**  
-   复制 `.env.example` 为项目根目录的 `.env`，修改 `VITE_API_BASE_URL`。`.env` 已在 `.gitignore` 中，不要提交。  
-   若配置了 `VITE_DEMO_LOGIN_PASSWORD_SHA256`（密码的 SHA-256 小写十六进制），H5 会先要求用户名 `root` 通过预览闸。不配置则不拦截，源码里也不写明文密码。通过闸门之后才会申请预览测试会话。
+   复制 `.env.example` 为项目根目录的 `.env`，修改 `VITE_API_BASE_URL`。`.env` 已在 `.gitignore` 中，不要提交。
 2. **小配置文件（HBuilder X 没注入环境变量时用这个）**  
    直接改 `src/config/api.ts` 里的 `FALLBACK_API_BASE_URL`。解析顺序是：环境变量有值就用环境变量，否则用这个常量。
 
@@ -165,7 +164,7 @@ H5 资讯详情对应常见的 `#/article/:id`，在 uni-app 里是：
 
 创业团队页读取 `GET /api/v1/me/team`，展示「我的市场」（单位是「个」）、「总业绩」（只表示本月合计）和「市场情况」（最多 3 个市场，每项含本月 / 最近 7 天 / 当日）。业绩按分转成元。没有数据时显示「暂无市场」。
 
-福利专场从首页和「我的」进入，路由是 `pages/welfare/index`。首页卡片使用管理端配置的文案和图片；未配置图片时仍用原有入口图形。进入页面后只显示是否具备参与资格、今天是否已报名，以及「抢红包」。
+福利专场从首页和「我的」进入，路由是 `pages/welfare/index`。首页卡片使用管理端配置的文案和图片；未配置图片时仍用原有入口图形。进入页面后只显示是否具备参与资格、今天是否已报名，以及「立即报名」。
 
 联合创始人从首页进入，路由是 `pages/founder/index`。首页卡片使用管理端配置的入口文案和图片；未配置图片时仍用原有入口图形。介绍页使用管理端配置的标题、正文和图片。未开通时按接口决定「成为联合创始人」能否点击，能点击就只走微信支付。已开通后显示「你已是联合创始人」。
 

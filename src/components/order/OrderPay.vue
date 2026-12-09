@@ -2,8 +2,7 @@
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { apiErrorMessage } from '@/api/http'
 import { cancelOrder, fetchOrder, payOrder, timeoutOrder } from '@/api/order'
-import { sandboxFail, sandboxSucceed } from '@/api/payment'
-import { refreshSignedInUser } from '@/auth/preview-entry'
+import { refreshSignedInUser } from '@/auth/refresh-session'
 import { yuanFen } from '@/demo/format'
 import { payRule } from '@/orders/labels'
 import { isMpWeixin, requestWechatPayment } from '@/platform/mp-weixin'
@@ -97,6 +96,10 @@ async function onPay() {
       notice.value = '账户已覆盖应付，订单已支付。'
       return
     }
+    if (result.wechat?.mode === 'sandbox') {
+      notice.value = '支付暂未开通，请稍后再试或联系客服。'
+      return
+    }
     if (result.wechat?.mode === 'live') {
       await payLive(result.wechat)
     }
@@ -109,7 +112,7 @@ async function onPay() {
 
 async function payLive(payload: WechatPrepay) {
   if (!isMpWeixin) {
-    notice.value = '当前预览不能使用微信网页授权。商户资料已配置时，请在微信小程序内完成支付。'
+    notice.value = 'H5 暂不支持微信支付，请在微信小程序内完成支付。'
     return
   }
   if (
@@ -139,33 +142,6 @@ async function payLive(payload: WechatPrepay) {
     await publish(await fetchOrder(props.order.id))
   } catch (error) {
     notice.value = apiErrorMessage(error, '微信支付未完成，订单仍待付款，可以再次支付。')
-  }
-}
-
-async function onSandbox(kind: 'succeed' | 'fail') {
-  const payNo = wechat.value?.payNo
-  if (!payNo || pending.value) return
-  pending.value = true
-  errorText.value = ''
-  const subscribe =
-    kind === 'succeed'
-      ? requestSubscribeFor(paymentSubscribeEvents(props.order.zone))
-      : Promise.resolve()
-  try {
-    const result = kind === 'succeed' ? await sandboxSucceed(payNo) : await sandboxFail(payNo)
-    const next = await fetchOrder(result.orderId || props.order.id)
-    wechat.value = null
-    await publish(next)
-    await subscribe
-    notice.value =
-      next.status === 'paid'
-        ? '模拟支付成功，订单已支付。'
-        : '模拟支付未完成，订单仍待付款，可以再次支付。'
-  } catch (error) {
-    await subscribe
-    errorText.value = apiErrorMessage(error, '模拟支付未完成')
-  } finally {
-    pending.value = false
   }
 }
 
@@ -218,12 +194,6 @@ function confirmClose(title: string, content: string, run: () => Promise<OrderVi
     <view v-if="wechat" class="mt-12">
       <text class="t-14">微信应付 {{ yuanFen(wechat.amountFen) }}</text>
       <text class="hint mt-8">这是微信部分，不是整单应付。订单在微信完成前保持待付款。</text>
-      <view v-if="wechat.mode === 'sandbox'" class="pay-actions mt-12">
-        <view class="btn btn-primary btn-block hit" @click="onSandbox('succeed')"
-          >模拟支付成功</view
-        >
-        <view class="btn btn-ghost btn-block hit" @click="onSandbox('fail')">模拟支付失败</view>
-      </view>
     </view>
     <text v-if="remainText" class="hint mt-8">{{ remainText }}</text>
     <view v-if="order.status === 'pending_payment'" class="pay-actions mt-12">

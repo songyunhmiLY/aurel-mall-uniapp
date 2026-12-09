@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { refreshSignedInUser } from '@/auth/preview-entry'
+import { refreshSignedInUser } from '@/auth/refresh-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import LockPanel from '@/components/common/LockPanel.vue'

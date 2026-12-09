@@ -5,14 +5,14 @@ import ProductArt from '@/components/visual/ProductArt.vue'
 import { money, yuan } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const cart = useCartStore()
 
 function checkout() {
   if (!cart.selected.length) return
-  if (!preview.canBuyMall) {
+  if (!access.canBuyMall) {
     uni.showToast({ title: '该产品只有会员才能下单', icon: 'none' })
     return
   }

@@ -10,14 +10,14 @@ import AppFrame from '@/components/chrome/AppFrame.vue'
 import { compareDecimal, yuanFen, yuanInputToFen } from '@/demo/format'
 import { openPage, routes, withId } from '@/navigation/routes'
 import { prepareSubscribeTemplates, requestSubscribeFor } from '@/platform/subscribe-message'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 import { useWalletStore } from '@/stores/wallet'
 
 const MIN_WITHDRAWAL_FEN = '10000'
 
 type Gate = 'loading' | 'kyc' | 'bank' | 'ready' | 'error'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const wallets = useWalletStore()
 const amountYuan = ref('')
 const pending = ref(false)
@@ -28,7 +28,7 @@ const errorText = ref('')
 const availableFen = computed(() =>
   wallets.balances ? walletAccount(wallets.balances, 'withdrawable').availableFen : '',
 )
-const blocked = computed(() => !preview.isMember || memberBlocked.value)
+const blocked = computed(() => !access.isMember || memberBlocked.value)
 
 onShow(() => {
   prepareSubscribeTemplates()
@@ -38,7 +38,7 @@ onShow(() => {
 
 async function load() {
   memberBlocked.value = false
-  if (!preview.isMember) {
+  if (!access.isMember) {
     gate.value = 'ready'
     return
   }

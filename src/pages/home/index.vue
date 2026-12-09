@@ -26,7 +26,7 @@ const tickers = ref<HomeTicker[]>([])
 const products = ref<ProductView[]>([])
 const welfareStatus = ref<WelfareStatus | null>(null)
 let homeSeq = 0
-// 未登录显示「游客」，不再回退 demo 预览假昵称（Anna / Martin）。
+// 未登录显示「游客」，不再回退本地假昵称。
 const hello = computed(() => greetingName(user.token ? user.nickname || '用户' : '游客'))
 // 福利入口对所有用户展示；仅具备资格的登录用户显示礼盒动效。
 const canGrabWelfare = computed(() => true)

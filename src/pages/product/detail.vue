@@ -10,10 +10,10 @@ import ProductArt from '@/components/visual/ProductArt.vue'
 import { formatFen, yuanFen } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 import type { ProductView, ProductZone } from '@/types/product'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const cart = useCartStore()
 const zone = ref<ProductZone>('mall')
 const qty = ref(1)
@@ -24,7 +24,7 @@ const errorText = ref('')
 const galleryIndex = ref(0)
 
 const isMall = computed(() => (product.value?.zone ?? zone.value) === 'mall')
-const canBuy = computed(() => !isMall.value || preview.canBuyMall)
+const canBuy = computed(() => !isMall.value || access.canBuyMall)
 const payableFen = computed(() =>
   product.value ? (product.value.priceFen + product.value.freightFen) * qty.value : 0,
 )
@@ -185,7 +185,7 @@ function joinMember() {
         <text v-if="isMall" class="hint mt-8"
           >价格与 PV 分别展示。100 分 PV 等于 1 PV，不是售价。</text
         >
-        <text v-if="isMall && !preview.canBuyMall" class="hint mt-8"
+        <text v-if="isMall && !access.canBuyMall" class="hint mt-8"
           >会员商城商品仅会员可下单。甄选专区商品注册用户即可下单。</text
         >
         <text v-if="!isMall" class="hint mt-8"

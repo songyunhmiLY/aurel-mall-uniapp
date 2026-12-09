@@ -15,12 +15,12 @@ import { ensureLogin } from '@/auth/require-login'
 import { isMpWeixin } from '@/platform/mp-weixin'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
 import type { OrderStatus } from '@/types/order'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const user = useUserStore()
 const wallets = useWalletStore()
 const messages = useMessageStore()
@@ -119,12 +119,12 @@ function editNickname() {
             <PhoneBindButton v-if="isMpWeixin" variant="link" />
           </view>
           <view class="mine-idline">
-            <text class="tag" :class="{ 'tag-gold': preview.isMember }">
-              {{ !user.token ? '游客' : preview.isMember ? '会员' : '尚未成为会员' }}
+            <text class="tag" :class="{ 'tag-gold': access.isMember }">
+              {{ !user.token ? '游客' : access.isMember ? '会员' : '尚未成为会员' }}
             </text>
             <template v-if="user.userId">
               <text class="mid-id"
-                >{{ preview.isMember ? '会员编号' : '用户 ID' }}
+                >{{ access.isMember ? '会员编号' : '用户 ID' }}
                 <text class="mono">{{ user.userId }}</text></text
               >
               <text class="link-copy hit" @click="copyText(user.userId)">复制</text>
@@ -135,7 +135,7 @@ function editNickname() {
           <MineIcon name="gear" color="#c5d9d6" />
         </view>
       </view>
-      <view v-if="!preview.isMember" class="mt-16">
+      <view v-if="!access.isMember" class="mt-16">
         <view class="btn btn-gold btn-block hit" @click="openPage(routes.shop)"
           >前往甄选专区，成为会员</view
         >

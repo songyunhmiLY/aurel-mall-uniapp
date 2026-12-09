@@ -7,17 +7,17 @@ import AppFrame from '@/components/chrome/AppFrame.vue'
 import SkeletonCard from '@/components/common/SkeletonCard.vue'
 import MarketOverview from '@/components/team/MarketOverview.vue'
 import MarketStatus from '@/components/team/MarketStatus.vue'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 import { useUserStore } from '@/stores/user'
 import type { TeamOverview } from '@/types/team'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const user = useUserStore()
 const overview = ref<TeamOverview | null>(null)
 const errorText = ref('')
 const loading = ref(false)
 
-const displayName = computed(() => user.nickname || preview.profile.name || '访客')
+const displayName = computed(() => user.nickname || access.profile.name || '访客')
 const initial = computed(() => displayName.value.slice(0, 1) || '客')
 
 onShow(() => {
@@ -53,7 +53,7 @@ async function load() {
       <MarketOverview
         :name="displayName"
         :initial="initial"
-        :membership="preview.isMember ? '会员' : '尚未成为会员'"
+        :membership="access.isMember ? '会员' : '尚未成为会员'"
         :markets="overview ? overview.markets : null"
         :market-count="overview ? overview.marketCount : null"
         :total-performance-fen="overview ? overview.totalPerformanceFen : null"

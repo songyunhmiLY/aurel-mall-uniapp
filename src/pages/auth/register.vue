@@ -1,11 +1,8 @@
 <script setup lang="ts">
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ref, watch } from 'vue'
-import { postMiniRegister, postPasswordLogin } from '@/api/auth'
-import { apiErrorMessage } from '@/api/http'
+import { postMiniRegister } from '@/api/auth'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
-import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
-import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import {
   captureInviteCode,
@@ -30,10 +27,6 @@ const inviteCode = ref('')
 const pending = ref(false)
 const attempted = ref('')
 const errorText = ref('')
-const loginError = ref('')
-const loginAccount = ref('')
-const loginPassword = ref('')
-const rememberedSubject = ref(isMpWeixin ? '' : readPreviewSubject())
 
 onLoad((query) => {
   const attached = captureInviteCode(query) || captureLaunchInviteCode()
@@ -51,23 +44,18 @@ onLoad((query) => {
 })
 
 onShow(() => {
-  if (!isMpWeixin) rememberedSubject.value = readPreviewSubject()
-  void afterPreviewSession()
+  if (!isMpWeixin) void afterLoginSession()
 })
-
-function showLoginError(message: string) {
-  loginError.value = message
-}
 
 watch(
   () => user.userId,
   (userId) => {
-    if (userId && !isMpWeixin) void afterPreviewSession()
+    if (userId && !isMpWeixin) void afterLoginSession()
   },
 )
 
-/** H5 预览流：登录成功后自动提交扫码带入的邀请码。小程序走两阶段注册，不经过这里。 */
-async function afterPreviewSession() {
+/** H5 登录成功后自动提交扫码带入的邀请码。小程序走两阶段注册，不经过这里。 */
+async function afterLoginSession() {
   if (isMpWeixin) return
   if (!user.token || !user.userId || pending.value) return
   if (user.member || hasInviterBound(user.userId)) {
@@ -103,7 +91,7 @@ async function submitRegister() {
   }
 }
 
-/** H5 预览（开发用）：登录会话 + 邀请码提交。 */
+/** H5 登录会话 + 邀请码提交。 */
 async function submitInvite() {
   if (pending.value) return
   errorText.value = ''
@@ -123,41 +111,6 @@ async function submitInvite() {
   if (outcome.alreadyBound) {
     uni.showToast({ title: outcome.message, icon: 'none' })
     resetTo(routes.home)
-  }
-}
-
-async function enterPreview(subject: string) {
-  if (pending.value) return
-  pending.value = true
-  loginError.value = ''
-  try {
-    await switchPreviewSubject(subject)
-    pending.value = false
-    await afterPreviewSession()
-  } catch (error) {
-    loginError.value = apiErrorMessage(error, '预览会话未建立')
-    pending.value = false
-  }
-}
-
-/** H5 后台创建的空白用户走账号密码登录，登录后再提交邀请码。 */
-async function onPasswordLogin() {
-  if (pending.value) return
-  const account = loginAccount.value.trim()
-  if (!account || !loginPassword.value) {
-    loginError.value = '请输入账号和密码'
-    return
-  }
-  pending.value = true
-  loginError.value = ''
-  try {
-    const session = await postPasswordLogin({ account, password: loginPassword.value })
-    acceptSession(session)
-    pending.value = false
-    await submitInvite()
-  } catch (error) {
-    loginError.value = apiErrorMessage(error, '账号或密码不正确')
-    pending.value = false
   }
 }
 
@@ -213,41 +166,12 @@ function goLogin() {
       <text class="auth-sub">
         先登录，再提交邀请码。登录接口不接收邀请码，也不会自动绑定根账户。邀请码来自扫码，也可以自己填写。未成功绑定前，注册不算完成。
       </text>
-      <view v-if="loginError" class="notice">{{ loginError }}</view>
       <view v-if="errorText" class="notice">{{ errorText }}</view>
       <template v-if="!user.token">
-        <PreviewAccountLogin
-          :pending="pending"
-          :remembered="rememberedSubject"
-          @enter="enterPreview"
-          @error="showLoginError"
-        />
-        <view class="auth-divider">账号密码登录（后台创建的用户）</view>
-        <view class="field">
-          <text class="field__label">账号</text>
-          <input
-            v-model="loginAccount"
-            class="auth-input"
-            maxlength="64"
-            type="text"
-            placeholder="后台创建用户时生成的账号"
-          />
-        </view>
-        <view class="field">
-          <text class="field__label">密码</text>
-          <input
-            v-model="loginPassword"
-            class="auth-input"
-            password
-            maxlength="64"
-            placeholder="密码"
-            @confirm="onPasswordLogin"
-          />
-        </view>
-        <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onPasswordLogin">
-          登录
-        </view>
+        <text class="hint">请先使用手机号和短信验证码登录，新用户会在登录页直接完成注册。</text>
+        <view class="btn btn-gold btn-block hit" @click="goLogin">去登录</view>
       </template>
+      <template v-else>
       <view class="field">
         <text class="field__label">邀请码</text>
         <input
@@ -264,6 +188,7 @@ function goLogin() {
       <view class="btn btn-gold btn-block hit" @click="submitInvite">{{
         pending ? '提交中' : '完成注册'
       }}</view>
+      </template>
     </view>
   </AppFrame>
 </template>

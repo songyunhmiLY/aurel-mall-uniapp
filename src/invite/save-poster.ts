@@ -34,7 +34,7 @@ export function saveInvitePoster(name: string, code: string): void {
   canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) {
-    uni.showToast({ title: '演示环境已保存示意', icon: 'none' })
+    uni.showToast({ title: '邀请海报生成失败', icon: 'none' })
     return
   }
   ctx.fillStyle = '#121820'
@@ -98,7 +98,7 @@ export function saveInvitePoster(name: string, code: string): void {
   ctx.fillText(code, width / 2, 1030)
   canvas.toBlob((blob) => {
     if (!blob) {
-      uni.showToast({ title: '演示环境已保存示意', icon: 'none' })
+      uni.showToast({ title: '邀请海报生成失败', icon: 'none' })
       return
     }
     const link = document.createElement('a')
@@ -110,6 +110,6 @@ export function saveInvitePoster(name: string, code: string): void {
       URL.revokeObjectURL(link.href)
       link.remove()
     }, 800)
-    uni.showToast({ title: '已保存邀请海报（演示）', icon: 'none' })
+    uni.showToast({ title: '邀请海报已保存', icon: 'none' })
   })
 }

@@ -20,18 +20,6 @@ export interface AuthSession {
   mallOpenToNonMembers: boolean
 }
 
-export const PREVIEW_SUBJECT_MEMBER = 'preview-member'
-export const PREVIEW_SUBJECT_NONMEMBER = 'preview-nonmember'
-
-/** 与 aurel-mall-api PreviewLoginDto.subject 相同。 */
-export const PREVIEW_SUBJECT_PATTERN = /^[A-Za-z0-9._-]{1,64}$/
-
-/**
- * H5 预览身份。快捷按钮只用上面两个常量。
- * 登录框可以是任意符合 PREVIEW_SUBJECT_PATTERN 的 subject，例如 wx.LuckyPanda000。
- */
-export type PreviewSubject = string
-
 /** 小程序 wx.login 的 code。手机号不参与这次登录。 */
 export function postMiniLogin(body: { code: string }) {
   return request<unknown>({
@@ -171,27 +159,12 @@ export function postProfile(body: { nickname: string }) {
   })
 }
 
-/**
- * H5 预览会话。body 只有 subject，不接收密码。
- * subject 是 1–64 位字母、数字、点、下划线或中划线。
- */
-export function postPreviewLogin(body: { subject: string }) {
+/** 使用当前令牌恢复资料并续期会话。 */
+export function getSession() {
   return request<unknown>({
-    path: '/auth/preview/login',
-    method: 'POST',
-    data: { subject: body.subject },
-  }).then(readAuthSession)
-}
-
-/**
- * H5 账号密码登录。账号密码由后台「创建用户」写入凭据。
- * 账号是 1-64 位字母、数字、点、下划线或中划线。
- */
-export function postPasswordLogin(body: { account: string; password: string }) {
-  return request<unknown>({
-    path: '/auth/password/login',
-    method: 'POST',
-    data: { account: body.account, password: body.password },
+    path: '/auth/session',
+    method: 'GET',
+    withAuth: true,
   }).then(readAuthSession)
 }
 

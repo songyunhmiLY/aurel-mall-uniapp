@@ -2,6 +2,7 @@
 import { watch } from 'vue'
 import { onLaunch, onShow } from '@dcloudio/uni-app'
 import { getToken } from '@/auth/session'
+import { refreshSignedInUser } from '@/auth/refresh-session'
 import { captureLaunchInviteCode } from '@/invite/code'
 import { needsInviteRegistration, registrationUrl } from '@/invite/registration'
 import { resetTo } from '@/navigation/routes'
@@ -22,17 +23,7 @@ function redirectUnregistered() {
 
 onLaunch(() => {
   captureLaunchInviteCode()
-  // #ifdef H5
-  void import('@/auth/mount-preview-gate').then((mod) => {
-    mod.mountPreviewGate(() => {
-      void import('@/auth/preview-entry').then((entry) => entry.ensurePreviewSession())
-    })
-  })
-  // #endif
-  // #ifdef MP-WEIXIN
-  if (!getToken()) return
-  void import('@/auth/preview-entry').then((entry) => entry.refreshSignedInUser())
-  // #endif
+  if (getToken()) void refreshSignedInUser({ quiet: true })
 })
 
 onShow(() => {

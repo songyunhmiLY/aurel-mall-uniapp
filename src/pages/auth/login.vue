@@ -22,9 +22,7 @@ import { readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '
 // #endif
 
 // #ifdef H5
-import { postPasswordLogin, postSmsCode, postSmsLogin, postSmsRegister } from '@/api/auth'
-import PreviewAccountLogin from '@/components/auth/PreviewAccountLogin.vue'
-import { readPreviewSubject, switchPreviewSubject } from '@/auth/preview-entry'
+import { postSmsCode, postSmsLogin, postSmsRegister } from '@/api/auth'
 // #endif
 
 const user = useUserStore()
@@ -160,10 +158,6 @@ const smsInviteCode = ref('')
 const registerTicket = ref('')
 const phoneMasked = ref('')
 const codeCountdown = ref(0)
-const showAlternatives = ref(false)
-const rememberedSubject = ref(readPreviewSubject())
-const loginAccount = ref('')
-const loginPassword = ref('')
 let countdownTimer: ReturnType<typeof setInterval> | null = null
 
 /** 服务端重发冷却是 60 秒；倒计时只作用于「获取验证码」按钮。 */
@@ -278,46 +272,6 @@ function onSmsReset() {
   errorText.value = ''
 }
 
-function showPreviewError(message: string) {
-  errorText.value = message
-}
-
-/** 后台创建的空白用户走账号密码登录，登录后按原有流程去注册页提交邀请码。 */
-async function onPasswordLogin() {
-  if (pending.value) return
-  const account = loginAccount.value.trim()
-  if (!account || !loginPassword.value) {
-    errorText.value = '请输入账号和密码'
-    return
-  }
-  pending.value = true
-  errorText.value = ''
-  try {
-    const session = await postPasswordLogin({ account, password: loginPassword.value })
-    acceptSession(session)
-    uni.showToast({ title: '登录成功', icon: 'none' })
-    openAfterLogin()
-  } catch (error) {
-    errorText.value = apiErrorMessage(error, '账号或密码不正确')
-  } finally {
-    pending.value = false
-  }
-}
-
-/** 开发预览身份，仅在服务端打开 ALLOW_PREVIEW_AUTH 时可用。 */
-async function enterPreview(subject: string) {
-  if (pending.value) return
-  pending.value = true
-  errorText.value = ''
-  try {
-    await switchPreviewSubject(subject)
-    openAfterLogin()
-  } catch (error) {
-    errorText.value = apiErrorMessage(error, '预览会话未建立')
-  } finally {
-    pending.value = false
-  }
-}
 // #endif
 </script>
 
@@ -457,44 +411,6 @@ async function enterPreview(subject: string) {
       </view>
 
       <text class="hint">登录需要短信验证，仅用于订单核对与客服联系。扫邀请码打开时会自动带入邀请码。</text>
-
-      <view class="auth-switch hit" @click="showAlternatives = !showAlternatives">
-        {{ showAlternatives ? '收起其他登录方式' : '其他登录方式' }}
-      </view>
-      <template v-if="showAlternatives">
-        <view class="auth-divider">账号密码登录（后台创建的用户）</view>
-        <view class="field">
-          <text class="field__label">账号</text>
-          <input
-            v-model="loginAccount"
-            class="auth-input"
-            maxlength="64"
-            type="text"
-            placeholder="后台创建用户时生成的账号"
-          />
-        </view>
-        <view class="field">
-          <text class="field__label">密码</text>
-          <input
-            v-model="loginPassword"
-            class="auth-input"
-            password
-            maxlength="64"
-            placeholder="密码"
-            @confirm="onPasswordLogin"
-          />
-        </view>
-        <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onPasswordLogin">
-          登录
-        </view>
-        <view class="auth-divider">开发预览（仅测试环境启用）</view>
-        <PreviewAccountLogin
-          :pending="pending"
-          :remembered="rememberedSubject"
-          @enter="enterPreview"
-          @error="showPreviewError"
-        />
-      </template>
     </view>
     <!-- #endif -->
 

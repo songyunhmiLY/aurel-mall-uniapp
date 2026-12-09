@@ -8,12 +8,12 @@ import { sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { compareDecimal, copyText, yuanFen, yuanInputToFen } from '@/demo/format'
 import { openPage, routes } from '@/navigation/routes'
-import { usePreviewStore } from '@/stores/preview'
+import { useAccessStore } from '@/stores/access'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
 import type { TransferLookup } from '@/types/wallet'
 
-const preview = usePreviewStore()
+const access = useAccessStore()
 const user = useUserStore()
 const wallets = useWalletStore()
 
@@ -46,7 +46,7 @@ async function loadPassword() {
 }
 
 async function lookup() {
-  if (pending.value || !preview.isMember) return
+  if (pending.value || !access.isMember) return
   errorText.value = ''
   const nextPayeeId = payeeId.value.trim()
   if (!/^[1-9]\d{0,18}$/.test(nextPayeeId)) {
@@ -82,7 +82,7 @@ async function lookup() {
 }
 
 async function submit() {
-  if (pending.value || !lookedUp.value || !preview.isMember) return
+  if (pending.value || !lookedUp.value || !access.isMember) return
   if (passwordSet.value === false) {
     errorText.value = '请先设置支付密码'
     return
@@ -121,7 +121,7 @@ function backToEdit() {
 <template>
   <AppFrame auth title="消费划转">
     <view class="pad">
-      <view v-if="!preview.isMember" class="notice">非会员不能划转</view>
+      <view v-if="!access.isMember" class="notice">非会员不能划转</view>
       <template v-else>
         <view v-if="user.userId" class="card card-pad mb-12">
           <view class="row-between">

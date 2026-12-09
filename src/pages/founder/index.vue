@@ -3,7 +3,6 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { fetchCofounderPage, startCofounderActivation } from '@/api/cofounder'
 import { sessionErrorMessage } from '@/auth/account-session'
-import { sandboxFail, sandboxSucceed } from '@/api/payment'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { cofounderUnavailableHint } from '@/cofounder/labels'
 import { yuanFen } from '@/demo/format'
@@ -33,7 +32,6 @@ const buttonHint = computed(() => {
 })
 
 const heading = computed(() => page.value?.intro.title || '联合创始人')
-const sandboxPrepay = computed(() => (prepay.value?.mode === 'sandbox' ? prepay.value : null))
 
 onShow(() => {
   if (!user.token) return
@@ -66,7 +64,11 @@ async function activate() {
     const started = await startCofounderActivation()
     if (id !== payGeneration) return
     prepay.value = started
-    if (started.mode === 'live') await payLive(started)
+    if (started.mode === 'sandbox') {
+      notice.value = '支付暂未开通，请稍后再试或联系客服。'
+      return
+    }
+    await payLive(started)
   } catch (error) {
     if (id !== payGeneration) return
     const message = sessionErrorMessage(error, '开通未完成')
@@ -80,7 +82,7 @@ async function activate() {
 
 async function payLive(payload: CofounderActivation) {
   if (!isMpWeixin) {
-    notice.value = '当前预览不能使用微信网页授权。商户资料已配置时，请在微信小程序内完成支付。'
+    notice.value = 'H5 暂不支持微信支付，请在微信小程序内完成支付。'
     return
   }
   if (
@@ -109,39 +111,6 @@ async function payLive(payload: CofounderActivation) {
   }
 }
 
-async function onSandbox(kind: 'succeed' | 'fail') {
-  const current = prepay.value
-  if (!current || current.mode !== 'sandbox' || pending.value || !canPay.value) return
-  pending.value = true
-  errorText.value = ''
-  const id = ++payGeneration
-  try {
-    const result =
-      kind === 'succeed' ? await sandboxSucceed(current.payNo) : await sandboxFail(current.payNo)
-    if (id !== payGeneration) return
-    if (result.payNo !== current.payNo) {
-      errorText.value = '支付响应无效'
-      return
-    }
-    prepay.value = null
-    await load()
-    if (id !== payGeneration) return
-    if (page.value?.enrolled) {
-      notice.value = ''
-      uni.showToast({ title: '你已是联合创始人', icon: 'none' })
-      return
-    }
-    notice.value =
-      result.status === 'success'
-        ? '支付已提交，开通状态以页面为准。'
-        : '模拟支付未完成，可以再次支付。'
-  } catch (error) {
-    if (id !== payGeneration) return
-    errorText.value = sessionErrorMessage(error, '模拟支付未完成')
-  } finally {
-    if (id === payGeneration) pending.value = false
-  }
-}
 </script>
 
 <template>
@@ -178,23 +147,6 @@ async function onSandbox(kind: 'succeed' | 'fail') {
           </view>
         </view>
         <view v-if="notice" class="notice mt-12">{{ notice }}</view>
-        <view v-if="sandboxPrepay" class="mt-12">
-          <text class="t-14">微信应付 {{ yuanFen(sandboxPrepay.amountFen) }}</text>
-          <view class="pay-actions mt-12">
-            <view
-              class="btn btn-primary btn-block"
-              :class="pending ? 'is-disabled' : 'hit'"
-              @click="onSandbox('succeed')"
-              >模拟支付成功</view
-            >
-            <view
-              class="btn btn-ghost btn-block"
-              :class="pending ? 'is-disabled' : 'hit'"
-              @click="onSandbox('fail')"
-              >模拟支付失败</view
-            >
-          </view>
-        </view>
         <view
           class="btn btn-gold btn-block mt-12"
           :class="pending ? 'is-disabled' : 'hit'"
