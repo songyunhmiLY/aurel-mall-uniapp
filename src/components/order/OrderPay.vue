@@ -11,12 +11,14 @@ import {
   prepareSubscribeTemplates,
   requestSubscribeFor,
 } from '@/platform/subscribe-message'
+import { useSettingsStore } from '@/stores/settings'
 import { useWalletStore } from '@/stores/wallet'
 import type { OrderView, WechatPrepay } from '@/types/order'
 
 const props = defineProps<{ order: OrderView }>()
 const emit = defineEmits<{ changed: [order: OrderView] }>()
 
+const settings = useSettingsStore()
 const wallets = useWalletStore()
 prepareSubscribeTemplates()
 const pending = ref(false)
@@ -188,7 +190,7 @@ function confirmClose(title: string, content: string, run: () => Promise<OrderVi
 <template>
   <view class="card card-pad mt-12">
     <text class="fw-6">支付</text>
-    <text class="hint mt-8">{{ payRule(order.zone) }}</text>
+    <text v-if="!settings.mallOpen" class="hint mt-8">{{ payRule(order.zone) }}</text>
     <view v-if="notice" class="notice mt-12">{{ notice }}</view>
     <view v-if="errorText" class="notice mt-12">{{ errorText }}</view>
     <view v-if="wechat" class="mt-12">

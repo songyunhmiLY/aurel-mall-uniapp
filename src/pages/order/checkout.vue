@@ -13,6 +13,7 @@ import { openPage, routes, withId } from '@/navigation/routes'
 import { isOrderZone, zoneLabel } from '@/orders/labels'
 import { useCartStore } from '@/stores/cart'
 import { useCheckoutStore } from '@/stores/checkout'
+import { useSettingsStore } from '@/stores/settings'
 import type { OrderZone } from '@/types/order'
 
 interface DraftLine {
@@ -26,6 +27,7 @@ interface DraftLine {
 
 const cart = useCartStore()
 const checkout = useCheckoutStore()
+const settings = useSettingsStore()
 const zone = ref<OrderZone>('startup')
 const lines = ref<DraftLine[]>([])
 const addresses = ref<Address[]>([])
@@ -203,7 +205,9 @@ async function submit() {
           <text class="price">{{ yuanFen(line.unitPriceFen) }}</text>
         </view>
         <text class="muted t-13 mt-8">运费 {{ yuanFen(line.unitFreightFen) }} / 件</text>
-        <text v-if="zone === 'mall'" class="muted t-13">PV {{ formatFen(line.unitPvFen) }}</text>
+        <text v-if="zone === 'mall' && !settings.mallOpen" class="muted t-13"
+          >PV {{ formatFen(line.unitPvFen) }}</text
+        >
         <view class="row-between mt-12">
           <text class="t-14">数量</text>
           <QtyStepper :qty="line.quantity" @change="changeQty(line.productId, $event)" />

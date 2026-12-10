@@ -5,6 +5,10 @@ import type { TabKey } from '@/navigation/routes'
 import { useUserStore } from '@/stores/user'
 import NavBar from './NavBar.vue'
 import TabBar from './TabBar.vue'
+// #ifdef MP-WEIXIN
+import PrivacyDialog from '@/components/auth/PrivacyDialog.vue'
+import { checkPrivacyConsent, privacyVisible } from '@/privacy/consent'
+// #endif
 
 const props = withDefaults(
   defineProps<{
@@ -39,6 +43,11 @@ function guardAuth() {
   if (props.auth && !user.token) ensureLogin(undefined, { replace: true })
 }
 onMounted(guardAuth)
+// #ifdef MP-WEIXIN
+onMounted(() => {
+  void checkPrivacyConsent()
+})
+// #endif
 watch(
   () => user.token,
   (token) => {
@@ -78,5 +87,8 @@ try {
     <view class="frame__overlay">
       <slot name="overlay" />
     </view>
+    <!-- #ifdef MP-WEIXIN -->
+    <PrivacyDialog v-if="privacyVisible" />
+    <!-- #endif -->
   </view>
 </template>

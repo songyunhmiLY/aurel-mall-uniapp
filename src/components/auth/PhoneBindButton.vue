@@ -4,6 +4,7 @@ import { postMiniPhone } from '@/api/auth'
 import { asRecord, readString } from '@/api/record'
 import { apiErrorMessage } from '@/api/http'
 import { readPhoneAuthCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
+import { closePrivacyDialog } from '@/privacy/consent'
 import { useUserStore } from '@/stores/user'
 
 /**
@@ -25,6 +26,10 @@ const emit = defineEmits<{ (event: 'bound', phone: string): void }>()
 
 const user = useUserStore()
 const busy = ref(false)
+
+function onAgreePrivacy() {
+  closePrivacyDialog()
+}
 
 async function onGetPhoneNumber(event: PhoneAuthEvent) {
   if (busy.value) return
@@ -58,8 +63,9 @@ async function onGetPhoneNumber(event: PhoneAuthEvent) {
     class="btn btn-block bind-block"
     :class="user.phone ? 'btn-ghost' : 'btn-gold'"
     :disabled="busy"
-    open-type="getPhoneNumber"
+    open-type="getPhoneNumber|agreePrivacyAuthorization"
     @getphonenumber="onGetPhoneNumber"
+    @agreeprivacyauthorization="onAgreePrivacy"
   >
     {{ props.label || (user.phone ? '换绑手机号' : '绑定手机号') }}
   </button>
@@ -67,8 +73,9 @@ async function onGetPhoneNumber(event: PhoneAuthEvent) {
     v-else
     class="bind-link hit"
     :disabled="busy"
-    open-type="getPhoneNumber"
+    open-type="getPhoneNumber|agreePrivacyAuthorization"
     @getphonenumber="onGetPhoneNumber"
+    @agreeprivacyauthorization="onAgreePrivacy"
   >
     {{ props.label || (user.phone ? '换绑' : '绑定') }}
   </button>

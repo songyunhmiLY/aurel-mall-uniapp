@@ -1,45 +1,23 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
+import { fetchHomeFaqs } from '@/api/home'
+import type { HomeFaq } from '@/types/home'
 import { openPage, routes } from '@/navigation/routes'
 
-interface FaqItem {
-  question: string
-  answer: string
-}
+const faqs = ref<HomeFaq[]>([])
 
-const faqs: FaqItem[] = [
-  {
-    question: '怎样成为会员？',
-    answer:
-      '在甄选专区完成一笔购买并支付成功后，系统会自动为你安排席位，邀请码同时生成。成为会员后才能进入会员商城。',
-  },
-  {
-    question: '下单后可以退款吗？',
-    answer:
-      '平台商品下单付款后不支持退货退款，下单前请确认商品、数量与收货信息。如遇到商品破损、发错货或质量问题，请通过本页联系客服处理。',
-  },
-  {
-    question: '奖励什么时候到账？',
-    answer:
-      '支付成功后会即时结算销售奖与见点奖，分别进入可提现、积分与消费三个账户。职位分红、联合创始人分红、工作室补贴与运营团队分红按月结算。',
-  },
-  {
-    question: '提现有什么要求？',
-    answer:
-      '提现前需要完成实名（姓名、身份证号、手机号）并绑定收款账户，单笔不低于 100 元。同一时间只能有一笔提现待审核，审核通过后按打款结果入账。',
-  },
-  {
-    question: '购物车为什么换设备就空了？',
-    answer:
-      '购物车保存在本机，不上传服务器，所以换设备或清除缓存后不会保留。已下单的订单不受影响，可在订单列表查看。',
-  },
-  {
-    question: '账户被停用后会怎样？',
-    answer:
-      '停用只影响登录与新增操作。停用前已经产生的奖励仍会照常入账，已提交的提现按审核结果处理。',
-  },
-]
+onMounted(() => {
+  void load()
+})
+
+async function load(): Promise<void> {
+  try {
+    faqs.value = await fetchHomeFaqs()
+  } catch {
+    faqs.value = []
+  }
+}
 
 const opened = ref<number | null>(0)
 

@@ -67,10 +67,10 @@ function openMall() {
             <text class="price t-16"
               ><text class="yen">¥</text>{{ money(item.priceFen / 100) }}</text
             >
-            <text v-if="item.zone === 'mall'" class="pv-badge"
+            <text v-if="item.zone === 'mall' && !settings.mallOpen" class="pv-badge"
               >PV {{ formatFen(item.pvFen ?? 0) }}</text
             >
-            <text v-else class="pt-tag">成为会员</text>
+            <text v-else-if="item.zone === 'startup'" class="pt-tag">成为会员</text>
           </view>
         </view>
       </view>

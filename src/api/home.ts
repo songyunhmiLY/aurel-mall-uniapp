@@ -6,6 +6,7 @@ import type {
   HomeArticlePage,
   HomeArticleSummary,
   HomeBanner,
+  HomeFaq,
   HomeTicker,
 } from '@/types/home'
 
@@ -42,6 +43,10 @@ export function fetchHomeArticle(id: string) {
   }).then(readHomeArticleDetail)
 }
 
+export function fetchHomeFaqs() {
+  return request<unknown>({ path: '/home/faqs' }).then(readHomeFaqs)
+}
+
 export function readHomeBanners(data: unknown): HomeBanner[] {
   return readItems(data).flatMap((item) => {
     const banner = readBanner(item)
@@ -53,6 +58,13 @@ export function readHomeTickers(data: unknown): HomeTicker[] {
   return readItems(data).flatMap((item) => {
     const ticker = readTicker(item)
     return ticker ? [ticker] : []
+  })
+}
+
+export function readHomeFaqs(data: unknown): HomeFaq[] {
+  return readItems(data).flatMap((item) => {
+    const faq = readFaq(item)
+    return faq ? [faq] : []
   })
 }
 
@@ -110,6 +122,25 @@ function readTicker(data: unknown): HomeTicker | null {
   if (!content || sortOrder == null) return null
   try {
     return { id: readPositiveId(record.id, INVALID), content, sortOrder }
+  } catch {
+    return null
+  }
+}
+
+function readFaq(data: unknown): HomeFaq | null {
+  const record = asRecord(data)
+  if (!record) return null
+  const question = readRequiredText(record.question)
+  const answer = readRequiredText(record.answer)
+  const sortOrder = readSortOrder(record.sortOrder)
+  if (!question || !answer || sortOrder == null) return null
+  try {
+    return {
+      id: readPositiveId(record.id, INVALID),
+      question,
+      answer,
+      sortOrder,
+    }
   } catch {
     return null
   }

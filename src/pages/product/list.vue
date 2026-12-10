@@ -6,8 +6,10 @@ import { sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { money } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
+import { useSettingsStore } from '@/stores/settings'
 import type { ProductView, ProductZone } from '@/types/product'
 
+const settings = useSettingsStore()
 const zone = ref<ProductZone>('mall')
 const products = ref<ProductView[]>([])
 const loaded = ref(false)
@@ -63,7 +65,9 @@ function openDetail(id: string) {
           <text v-if="item.subtitle" class="pr-desc">{{ item.subtitle }}</text>
           <view class="price-pv mt-8">
             <text class="price">¥{{ money(fenToYuan(item.priceFen)) }}</text>
-            <text v-if="zone === 'mall'" class="pv-badge">PV {{ pvText(item.pvFen) }}</text>
+            <text v-if="zone === 'mall' && !settings.mallOpen" class="pv-badge"
+              >PV {{ pvText(item.pvFen) }}</text
+            >
           </view>
         </view>
       </view>

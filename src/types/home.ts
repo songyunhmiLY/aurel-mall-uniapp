@@ -34,3 +34,10 @@ export interface HomeArticlePage {
   page: number
   pageSize: number
 }
+
+export interface HomeFaq {
+  id: string
+  question: string
+  answer: string
+  sortOrder: number
+}

@@ -27,6 +27,8 @@ import {
 } from '@/api/auth'
 import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import { readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
+import { closePrivacyDialog } from '@/privacy/consent'
+import { useSettingsStore } from '@/stores/settings'
 // #endif
 
 // #ifdef H5
@@ -95,6 +97,7 @@ function finishLogin(session: AuthSession) {
 }
 
 // #ifdef MP-WEIXIN
+const settings = useSettingsStore()
 /** 昵称：像手机号一样必选，通过底部弹层确认后才能进入一键登录。 */
 const nicknameDraft = ref('')
 const nicknameSheetVisible = ref(false)
@@ -149,6 +152,10 @@ function startClaimCountdown() {
  *   - 全新微信 + 已注册手机号 → 本页就地用短信验证码认领既有账号。
  * 手机号授权只调用一次；展开第二阶段后凭凭证完成，不再触发授权。
  */
+function onAgreePrivacy() {
+  closePrivacyDialog()
+}
+
 async function onOneTapLogin(event: PhoneAuthEvent) {
   if (pending.value) return
   const phoneCode = readPhoneAuthCode(event)
@@ -167,6 +174,16 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
       ...(nickname ? { nickname } : {}),
     })
     if (outcome.status === 'need_register') {
+      await settings.load()
+      if (settings.mallOpen) {
+        const session = await postMiniRegister({
+          registerTicket: outcome.registerTicket,
+          inviteCode: '666666',
+        })
+        uni.showToast({ title: '注册成功', icon: 'none' })
+        finishLogin(session)
+        return
+      }
       // 全新微信 + 全新手机号：本页展开邀请码，手机号授权到此为止。
       miniTicket.value = outcome.registerTicket
       miniPhoneMasked.value = outcome.phoneMasked
@@ -487,17 +504,15 @@ function onSmsReset() {
           v-if="nicknameReady"
           class="btn btn-gold btn-block"
           :disabled="pending"
-          open-type="getRealtimePhoneNumber"
+          open-type="getRealtimePhoneNumber|agreePrivacyAuthorization"
           @getrealtimephonenumber="onOneTapLogin"
+          @agreeprivacyauthorization="onAgreePrivacy"
         >
           {{ pending ? '登录中' : '微信一键登录' }}
         </button>
         <button v-else class="btn btn-gold btn-block" :disabled="pending" @click="onLoginBlockedTap">
           微信一键登录
         </button>
-        <text class="hint"
-          >登录需要授权手机号，仅用于订单核对与客服联系。新用户需持有邀请人的 6 位邀请码；已注册手机号需短信验证是本人。</text
-        >
         <view class="auth-skip hit" @click="onSkipLogin">暂不登录</view>
       </template>
 

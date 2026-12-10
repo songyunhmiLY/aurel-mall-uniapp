@@ -13,8 +13,10 @@ import {
   requestSubscribeFor,
   shippedSubscribeEvents,
 } from '@/platform/subscribe-message'
+import { useSettingsStore } from '@/stores/settings'
 import type { OrderView } from '@/types/order'
 
+const settings = useSettingsStore()
 const orderId = ref('')
 const order = ref<OrderView | null>(null)
 const loaded = ref(false)
@@ -67,6 +69,14 @@ function shippingLine(current: OrderView): string {
     .join(' ')
 }
 
+function statusText(current: OrderView): string {
+  const label = statusLabel(current.status)
+  if (settings.mallOpen && current.status === 'paid') {
+    return `${label} ${yuanFen(current.goodsTotalFen)}`
+  }
+  return label
+}
+
 /** 已支付未发货时可以单独订阅一次发货通知。微信只允许在点击里授权。 */
 function onSubscribeShipped() {
   if (!isMpWeixin) {
@@ -91,13 +101,13 @@ function onSubscribeShipped() {
           <text class="k">订单号</text>
           <text class="v">{{ order.orderNo }}</text>
         </view>
-        <view class="kv">
+        <view v-if="!settings.mallOpen" class="kv">
           <text class="k">专区</text>
           <text class="v">{{ zoneLabel(order.zone) }}</text>
         </view>
         <view class="kv">
           <text class="k">状态</text>
-          <text class="v">{{ statusLabel(order.status) }}</text>
+          <text class="v">{{ statusText(order) }}</text>
         </view>
         <view v-if="order.settlementPending" class="kv">
           <text class="k">提醒</text>
@@ -158,49 +168,55 @@ function onSubscribeShipped() {
             <text class="k">行运费</text>
             <text class="v">{{ yuanFen(item.lineFreightFen) }}</text>
           </view>
-          <view class="kv">
+          <view v-if="!settings.mallOpen" class="kv">
             <text class="k">行 PV</text>
             <text class="v">{{ formatFen(item.linePvFen) }}</text>
           </view>
         </view>
       </view>
 
-      <view class="card card-pad mt-12">
-        <view class="kv">
-          <text class="k">商品金额</text>
-          <text class="v">{{ yuanFen(order.goodsTotalFen) }}</text>
+      <template v-if="!settings.mallOpen">
+        <view class="card card-pad mt-12">
+          <view class="kv">
+            <text class="k">商品金额</text>
+            <text class="v">{{ yuanFen(order.goodsTotalFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">运费</text>
+            <text class="v">{{ yuanFen(order.freightFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">应付</text>
+            <text class="v fw-6">{{ yuanFen(order.payAmountFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">PV</text>
+            <text class="v">{{ formatFen(order.pvFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">积分</text>
+            <text class="v">{{ yuanFen(order.pointsFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">可提现</text>
+            <text class="v">{{ yuanFen(order.withdrawableFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">消费</text>
+            <text class="v">{{ yuanFen(order.consumptionFen) }}</text>
+          </view>
+          <view class="kv">
+            <text class="k">微信</text>
+            <text class="v">{{ yuanFen(order.wechatFen) }}</text>
+          </view>
         </view>
-        <view class="kv">
-          <text class="k">运费</text>
-          <text class="v">{{ yuanFen(order.freightFen) }}</text>
-        </view>
-        <view class="kv">
-          <text class="k">应付</text>
-          <text class="v fw-6">{{ yuanFen(order.payAmountFen) }}</text>
-        </view>
-        <view class="kv">
-          <text class="k">PV</text>
-          <text class="v">{{ formatFen(order.pvFen) }}</text>
-        </view>
-        <view class="kv">
-          <text class="k">积分</text>
-          <text class="v">{{ yuanFen(order.pointsFen) }}</text>
-        </view>
-        <view class="kv">
-          <text class="k">可提现</text>
-          <text class="v">{{ yuanFen(order.withdrawableFen) }}</text>
-        </view>
-        <view class="kv">
-          <text class="k">消费</text>
-          <text class="v">{{ yuanFen(order.consumptionFen) }}</text>
-        </view>
-        <view class="kv">
-          <text class="k">微信</text>
-          <text class="v">{{ yuanFen(order.wechatFen) }}</text>
-        </view>
-      </view>
-      <text class="hint mt-12">本平台不支持退货退款，如有售后问题请联系客服。</text>
-      <OrderPay :order="order" @changed="replace" />
+        <text class="hint mt-12">本平台不支持退货退款，如有售后问题请联系客服。</text>
+      </template>
+      <OrderPay
+        v-if="!settings.mallOpen || order.status === 'pending_payment'"
+        :order="order"
+        @changed="replace"
+      />
     </view>
   </AppFrame>
 </template>

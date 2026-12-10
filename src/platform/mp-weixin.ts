@@ -6,6 +6,14 @@
  */
 
 interface WxLoginApi {
+  getPrivacySetting(options: {
+    success?: (res: { needAuthorization?: boolean; privacyContractName?: string }) => void
+    fail?: (err: unknown) => void
+  }): void
+  openPrivacyContract(options: {
+    success?: () => void
+    fail?: (err: unknown) => void
+  }): void
   login(options: {
     success?: (res: { code?: string }) => void
     fail?: (err: unknown) => void
@@ -79,6 +87,42 @@ export function readPhoneAuthCode(event: PhoneAuthEvent): string {
   const code = event.detail?.code
   return typeof code === 'string' ? code.trim() : ''
 }
+
+export interface PrivacySetting {
+  needAuthorization: boolean
+  privacyContractName: string
+}
+
+export function queryPrivacySetting(): Promise<PrivacySetting> {
+  return new Promise((resolve) => {
+    // #ifdef MP-WEIXIN
+    if (typeof wx.getPrivacySetting !== 'function') {
+      resolve({ needAuthorization: false, privacyContractName: '' })
+      return
+    }
+    wx.getPrivacySetting({
+      success(res) {
+        resolve({
+          needAuthorization: Boolean(res.needAuthorization),
+          privacyContractName: res.privacyContractName || '',
+        })
+      },
+      fail: () => resolve({ needAuthorization: false, privacyContractName: '' }),
+    })
+    // #endif
+    // #ifndef MP-WEIXIN
+    resolve({ needAuthorization: false, privacyContractName: '' })
+    // #endif
+  })
+}
+
+export function showPrivacyContract(): void {
+  // #ifdef MP-WEIXIN
+  if (typeof wx.openPrivacyContract !== 'function') return
+  wx.openPrivacyContract({})
+  // #endif
+}
+
 
 /**
  * `onSuccess` 在微信支付成功回调里同步执行。

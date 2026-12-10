@@ -12,10 +12,12 @@ import { fitRichImages } from '@/demo/rich-html'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
 import { useAccessStore } from '@/stores/access'
+import { useSettingsStore } from '@/stores/settings'
 import type { ProductView, ProductZone } from '@/types/product'
 
 const access = useAccessStore()
 const cart = useCartStore()
+const settings = useSettingsStore()
 const zone = ref<ProductZone>('mall')
 const qty = ref(1)
 const product = ref<ProductView | null>(null)
@@ -167,12 +169,11 @@ function joinMember() {
           <text class="price t-24"
             ><text class="yen">¥</text>{{ formatFen(product.priceFen) }}</text
           >
-          <text v-if="isMall" class="pv-badge">PV {{ pvText(product.pvFen) }}</text>
-          <text v-else class="pv-badge">固定单价</text>
+          <text v-if="isMall && !settings.mallOpen" class="pv-badge"
+            >PV {{ pvText(product.pvFen) }}</text
+          >
+          <text v-else-if="!isMall" class="pv-badge">固定单价</text>
         </view>
-        <text v-if="isMall" class="hint mt-8"
-          >价格与 PV 分别展示。100 分 PV 等于 1 PV，不是售价。</text
-        >
         <text v-if="isMall && !access.canBuyMall" class="hint mt-8"
           >会员商城商品仅会员可下单。甄选专区商品注册用户即可下单。</text
         >

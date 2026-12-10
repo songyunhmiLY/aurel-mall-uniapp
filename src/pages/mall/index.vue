@@ -139,8 +139,10 @@ function clearSearch() {
               <text class="price t-16"
                 ><text class="yen">¥</text>{{ money(fenToYuan(item.priceFen)) }}</text
               >
-              <text v-if="item.zone === 'mall'" class="pv-badge">PV {{ pvText(item.pvFen) }}</text>
-              <text v-else class="pt-tag">成为会员</text>
+              <text v-if="item.zone === 'mall' && !settings.mallOpen" class="pv-badge"
+                >PV {{ pvText(item.pvFen) }}</text
+              >
+              <text v-else-if="item.zone === 'startup'" class="pt-tag">成为会员</text>
             </view>
             <text v-if="item.zone === 'mall' && !access.canBuyMall" class="pt-lock"
               >仅会员可下单</text

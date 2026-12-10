@@ -16,6 +16,20 @@ export function bindInviter(inviteCode: string) {
   }).then(readInviterBind)
 }
 
+/** 服务端生成的小程序码 PNG（base64），scene 已带当前用户邀请码。 */
+export function fetchInviteQr(): Promise<string> {
+  return request<{ image: string }>({
+    path: '/me/invite-qr',
+    withAuth: true,
+  }).then((data) => {
+    const image = data?.image;
+    if (typeof image !== 'string' || !image) {
+      throw new ApiError('二维码响应无效');
+    }
+    return image;
+  });
+}
+
 export function readInviterBind(data: unknown): InviterBind {
   const record = asRecord(data)
   const inviteCode = readString(record?.inviteCode)
