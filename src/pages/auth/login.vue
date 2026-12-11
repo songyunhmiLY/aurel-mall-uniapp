@@ -195,14 +195,9 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
   }
 }
 
-/** 第二阶段：凭证 + 邀请码，在同一页面完成注册并登录。 */
-async function onMiniRegister() {
+/** 第二阶段实际提交注册：凭证 + 邀请码，成功后完成登录。 */
+async function submitMiniRegister(invite: string) {
   if (pending.value || !miniTicket.value) return
-  const invite = inviteDraft.value.trim()
-  if (!isInviteCode(invite)) {
-    errorText.value = '请填写 6 位数字邀请码'
-    return
-  }
   pending.value = true
   errorText.value = ''
   try {
@@ -217,6 +212,35 @@ async function onMiniRegister() {
   } finally {
     pending.value = false
   }
+}
+
+/**
+ * 第二阶段：凭证 + 邀请码，在同一页面完成注册并登录。
+ * 邀请码提示为「选填」，但注册必须有邀请人：
+ *   - 填了：校验 6 位数字格式（邀请码对应用户是否存在由后端注册时校验），合法即注册；
+ *   - 留空：弹确认框展示手机号与「邀请码：无」，确认后按系统根邀请码 666666 注册，
+ *           取消则关闭提示、留在填写邀请码界面，可再点「返回重新授权」。
+ */
+async function onMiniRegister() {
+  if (pending.value || !miniTicket.value) return
+  const invite = inviteDraft.value.trim()
+  if (invite) {
+    if (!isInviteCode(invite)) {
+      errorText.value = '请填写 6 位数字邀请码'
+      return
+    }
+    await submitMiniRegister(invite)
+    return
+  }
+  uni.showModal({
+    title: '请确认注册信息',
+    content: `手机号：${miniPhoneMasked.value}\n邀请码：无`,
+    confirmText: '确认',
+    cancelText: '否',
+    success: (res) => {
+      if (res.confirm) void submitMiniRegister('666666')
+    },
+  })
 }
 
 function onMiniReset() {
@@ -446,8 +470,8 @@ function onSmsReset() {
       <!-- 第二阶段·注册：全新微信 + 全新手机号，就地填邀请码 -->
       <template v-else-if="miniTicket">
         <view class="sms-register">
-          <text class="sms-register__title">该手机号（{{ miniPhoneMasked }}）尚未注册</text>
-          <text class="sms-register__sub">手机号已验证通过。填写邀请人的 6 位邀请码即可完成注册，无需重新授权手机号。</text>
+          <text class="sms-register__title">完成注册</text>
+          <text class="sms-register__sub">注册后无法添加或更改邀请码，请仔细确认！！！</text>
           <view class="field">
             <text class="field__label">邀请码</text>
             <input
@@ -455,7 +479,7 @@ function onSmsReset() {
               class="auth-input"
               maxlength="6"
               type="number"
-              placeholder="6 位数字邀请码（必填）"
+              placeholder="6 位数字邀请码（选填）"
             />
           </view>
           <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onMiniRegister">
