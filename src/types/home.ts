@@ -41,3 +41,13 @@ export interface HomeFaq {
   answer: string
   sortOrder: number
 }
+
+export type AgreementKind = 'terms' | 'privacy'
+
+export interface AgreementDocument {
+  kind: AgreementKind
+  platform: string
+  title: string
+  body: string
+  updatedAt: string
+}

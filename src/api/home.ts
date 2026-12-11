@@ -1,6 +1,9 @@
 import { ApiError, request } from './http'
 import { asRecord, readPageCount, readPositiveId } from './record'
+import type { ClientPlatform } from '@/platform/kind'
 import type {
+  AgreementDocument,
+  AgreementKind,
   HomeArticleDetail,
   HomeArticleKind,
   HomeArticlePage,
@@ -47,6 +50,13 @@ export function fetchHomeFaqs() {
   return request<unknown>({ path: '/home/faqs' }).then(readHomeFaqs)
 }
 
+export function fetchAgreement(kind: AgreementKind, platform: ClientPlatform) {
+  return request<unknown>({
+    path: `/home/agreements/${encodeURIComponent(kind)}`,
+    data: { platform },
+  }).then(readAgreement)
+}
+
 export function readHomeBanners(data: unknown): HomeBanner[] {
   return readItems(data).flatMap((item) => {
     const banner = readBanner(item)
@@ -66,6 +76,24 @@ export function readHomeFaqs(data: unknown): HomeFaq[] {
     const faq = readFaq(item)
     return faq ? [faq] : []
   })
+}
+
+export function readAgreement(data: unknown): AgreementDocument {
+  const record = asRecord(data)
+  const kind = record?.kind
+  const title = readRequiredText(record?.title)
+  const body = readRequiredText(record?.body)
+  if (
+    !record ||
+    (kind !== 'terms' && kind !== 'privacy') ||
+    typeof record.platform !== 'string' ||
+    !title ||
+    !body ||
+    typeof record.updatedAt !== 'string'
+  ) {
+    throw new ApiError(INVALID)
+  }
+  return { kind, platform: record.platform, title, body, updatedAt: record.updatedAt }
 }
 
 export function readHomeArticlePage(data: unknown): HomeArticlePage {
