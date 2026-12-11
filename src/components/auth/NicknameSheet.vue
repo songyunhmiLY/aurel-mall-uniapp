@@ -8,18 +8,28 @@ import { computed, ref, watch } from 'vue'
  * 官方推荐的合规做法是「头像昵称填写能力」：input type=nickname，
  * 键盘上方会出现「使用微信昵称」一键填入条。
  *
+ * useWechatNickname=true（默认）用微信 nickname 能力：登录后补全昵称场景，
+ * 该场景在正常页面流里能正常聚焦弹键盘。useWechatNickname=false 用普通
+ * 文本输入：「我的」页在半屏弹层里修改昵称，微信原生 nickname 输入在自定义
+ * 弹层里会点不动、不弹键盘，故改为用户自行输入。
+ *
  * 不使用受控 focus：微信原生 nickname 输入与 v-model + focus 冲突会导致
  * 键盘反复弹起，这里只负责回填草稿，聚焦交给用户点击输入框触发。
  *
  * 弹层配色与登录页（ink 深色）一致：深色面板 + 深色输入框 + 浅色文字。
  */
-const props = defineProps<{
-  visible: boolean
-  initial?: string
-  /** true 时显示「稍后再说」，用于登录后补全可跳过的场景。 */
-  skippable?: boolean
-  subtitle?: string
-}>()
+const props = withDefaults(
+  defineProps<{
+    visible: boolean
+    initial?: string
+    /** true 时显示「稍后再说」，用于登录后补全可跳过的场景。 */
+    skippable?: boolean
+    subtitle?: string
+    /** 是否用微信 nickname 一键填入能力；「我的」页修改昵称传 false。 */
+    useWechatNickname?: boolean
+  }>(),
+  { useWechatNickname: true, initial: '', subtitle: '' },
+)
 
 const emit = defineEmits<{
   close: []
@@ -38,6 +48,11 @@ watch(
 )
 
 const ready = computed(() => draft.value.trim().length > 0)
+const defaultSubtitle = computed(() =>
+  props.useWechatNickname
+    ? '点击键盘上方的「使用微信昵称」可一键填入，也可以自己输入。'
+    : '请输入昵称，方便显示；以后也能随时修改。',
+)
 
 function onConfirm() {
   const nickname = draft.value.trim()
@@ -59,11 +74,11 @@ function onClose() {
     <view class="ns-sheet">
       <view class="ns-handle" />
       <text class="ns-title">设置昵称</text>
-      <text class="ns-sub">{{ subtitle || '点击键盘上方的「使用微信昵称」可一键填入，也可以自己输入。' }}</text>
+      <text class="ns-sub">{{ subtitle || defaultSubtitle }}</text>
       <input
         v-model="draft"
         class="auth-input ns-input"
-        type="nickname"
+        :type="props.useWechatNickname ? 'nickname' : 'text'"
         maxlength="32"
         placeholder="请输入昵称"
         placeholder-style="color: #8a9197"

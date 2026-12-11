@@ -116,7 +116,7 @@ async function saveNickname(nickname: string) {
   }
 }
 
-/** 点击昵称/编辑图标修改：两端统一用 NicknameSheet（小程序可用微信昵称一键填入）。 */
+/** 点击昵称/编辑图标修改：两端统一用 NicknameSheet（小程序弹层内用普通输入，避免 nickname 输入点不动）。 */
 function editNickname() {
   if (!user.token) return
   nicknameDraft.value = user.nickname === '微信用户' ? '' : user.nickname
@@ -237,6 +237,7 @@ function onNicknameConfirm(nickname: string) {
       <NicknameSheet
         :visible="nicknameSheetVisible"
         :initial="nicknameDraft"
+        :use-wechat-nickname="false"
         @close="nicknameSheetVisible = false"
         @confirm="onNicknameConfirm"
       />

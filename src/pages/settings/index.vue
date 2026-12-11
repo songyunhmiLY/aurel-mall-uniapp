@@ -59,6 +59,12 @@ async function loadPassword() {
   }
 }
 
+function backToMine() {
+  // reLaunch 回到「我的」并清空页面栈；之后从「我的」navigateTo 进设置页，
+  // 栈里就有上一页，物理返回键也能正常退回「我的」而不是退出小程序。
+  resetTo(routes.mine)
+}
+
 function logout() {
   clearAuthSession()
   resetTo(routes.login)
@@ -107,7 +113,8 @@ function logout() {
           <view class="chevron" />
         </view>
       </view>
-      <view class="btn btn-ghost btn-block mt-20 hit" @click="logout">退出登录</view>
+      <view class="btn btn-gold btn-block mt-20 hit" @click="backToMine">返回商城</view>
+      <view class="btn btn-ghost btn-block mt-12 hit" @click="logout">退出登录</view>
       <text class="hint center mt-16">康链荟 KANGLINK</text>
     </view>
   </AppFrame>
