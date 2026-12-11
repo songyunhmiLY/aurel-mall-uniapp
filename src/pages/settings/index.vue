@@ -8,7 +8,6 @@ import { ApiError, isAccountBlockedError } from '@/api/http'
 import { clearAuthSession, sessionErrorMessage } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { openPage, resetTo, routes } from '@/navigation/routes'
-import { isMpWeixin } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
@@ -19,11 +18,15 @@ const passLab = computed(() =>
 )
 const accountLabel = computed(() => user.nickname || '已登录')
 const loginPasswordSet = ref(false)
+/** 未设置显示「设置登录密码」，已设置显示「修改登录密码」。 */
+const loginPasswordLabel = computed(() =>
+  loginPasswordSet.value ? '修改登录密码' : '设置登录密码',
+)
 
 onShow(() => {
   void loadKyc()
   void loadPassword()
-  if (!isMpWeixin) void loadLoginPasswordStatus()
+  void loadLoginPasswordStatus()
 })
 
 async function loadLoginPasswordStatus() {
@@ -92,14 +95,14 @@ function logout() {
           <text class="cell-body">收款账户</text>
           <view class="chevron" />
         </view>
+        <view class="list-cell hit" @click="openPage(routes.loginPassword)">
+          <text class="cell-body">{{ loginPasswordLabel }}</text>
+          <text class="muted t-13">{{ loginPasswordSet ? '已设置' : '未设置' }}</text>
+          <view class="chevron" />
+        </view>
         <view class="list-cell hit" @click="openPage(routes.payPassword)">
           <text class="cell-body">支付密码设置</text>
           <text class="muted t-13">{{ passLab }}</text>
-          <view class="chevron" />
-        </view>
-        <view v-if="!isMpWeixin" class="list-cell hit" @click="openPage(routes.loginPassword)">
-          <text class="cell-body">登录密码</text>
-          <text class="muted t-13">{{ loginPasswordSet ? '已设置' : '未设置' }}</text>
           <view class="chevron" />
         </view>
       </view>

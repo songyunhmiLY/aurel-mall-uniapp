@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import { onUnload } from '@dcloudio/uni-app'
+import { onShow, onUnload } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
-import { postSmsCode, postSetLoginPassword } from '@/api/auth'
+import { getLoginPasswordStatus, postSmsCode, postSetLoginPassword } from '@/api/auth'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import { resetTo, routes } from '@/navigation/routes'
-import { isMpWeixin } from '@/platform/mp-weixin'
 import { useUserStore } from '@/stores/user'
 
 const user = useUserStore()
@@ -23,7 +22,17 @@ const phoneMasked = computed(() => {
   const phone = user.phone
   return /^1[3-9]\d{9}$/.test(phone) ? phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') : phone
 })
-const title = computed(() => (user.passwordSet ? '重设登录密码' : '设置登录密码'))
+const passwordSet = ref(user.passwordSet)
+const title = computed(() => (passwordSet.value ? '重设登录密码' : '设置登录密码'))
+
+onShow(() => {
+  void getLoginPasswordStatus()
+    .then((res) => {
+      passwordSet.value = res.set
+      user.passwordSet = res.set
+    })
+    .catch(() => {})
+})
 
 onUnload(() => {
   if (countdownTimer) {
@@ -83,6 +92,7 @@ async function onSubmit() {
   try {
     const session = await postSetLoginPassword({ code: code.value.trim(), password: next })
     acceptSession(session)
+    passwordSet.value = true
     uni.showToast({ title: '登录密码已更新', icon: 'none' })
     const pages = getCurrentPages()
     if (pages.length > 1) uni.navigateBack()
@@ -98,11 +108,7 @@ async function onSubmit() {
 
 <template>
   <AppFrame auth :title="title">
-    <view v-if="isMpWeixin" class="auth-page">
-      <text class="auth-title">登录密码</text>
-      <text class="hint">小程序使用微信登录，不设置登录密码。</text>
-    </view>
-    <view v-else class="auth-page">
+    <view class="auth-page">
       <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">{{ title }}</text>
       <text class="auth-sub">
@@ -150,7 +156,7 @@ async function onSubmit() {
         />
       </view>
       <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onSubmit">
-        {{ pending ? '提交中' : '确认设置' }}
+        {{ pending ? '提交中' : passwordSet ? '确认修改' : '确认设置' }}
       </view>
     </view>
   </AppFrame>
