@@ -11,6 +11,8 @@ export interface AuthUser {
   status: string
   /** 来自登录 data.user.member。 */
   member: boolean
+  /** 直接邀请人的邀请码为系统码（6 位全相同数字），展示与下单按商城开放态处理。 */
+  isSysInvite: boolean
 }
 
 export interface AuthSession {
@@ -238,6 +240,7 @@ export function readAuthSession(data: unknown): AuthSession {
       inviteCode: readInviteCode(userRecord.inviteCode),
       status,
       member: userRecord.member,
+      isSysInvite: userRecord.isSysInvite === true,
     },
     mallOpenToNonMembers: record?.mallOpenToNonMembers === true,
     passwordSet: record?.passwordSet === true,

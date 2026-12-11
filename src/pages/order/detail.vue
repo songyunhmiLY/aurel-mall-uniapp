@@ -13,12 +13,12 @@ import {
   requestSubscribeFor,
   shippedSubscribeEvents,
 } from '@/platform/subscribe-message'
-import { useSettingsStore } from '@/stores/settings'
+import { useAccessStore } from '@/stores/access'
 import { useWalletStore } from '@/stores/wallet'
 import type { OrderView } from '@/types/order'
 import type { WalletType } from '@/types/wallet'
 
-const settings = useSettingsStore()
+const access = useAccessStore()
 const wallets = useWalletStore()
 const orderId = ref('')
 const order = ref<OrderView | null>(null)
@@ -75,7 +75,7 @@ function shippingLine(current: OrderView): string {
 
 function statusText(current: OrderView): string {
   const label = statusLabel(current.status)
-  if (settings.mallOpen && current.status === 'paid') {
+  if (access.mallOpenEffective && current.status === 'paid') {
     return `${label} ${yuanFen(current.goodsTotalFen)}`
   }
   return label
@@ -115,7 +115,7 @@ function onSubscribeShipped() {
           <text class="k">订单号</text>
           <text class="v">{{ order.orderNo }}</text>
         </view>
-        <view v-if="!settings.mallOpen" class="kv">
+        <view v-if="!access.mallOpenEffective" class="kv">
           <text class="k">专区</text>
           <text class="v">{{ zoneLabel(order.zone) }}</text>
         </view>
@@ -182,14 +182,14 @@ function onSubscribeShipped() {
             <text class="k">行运费</text>
             <text class="v">{{ yuanFen(item.lineFreightFen) }}</text>
           </view>
-          <view v-if="!settings.mallOpen" class="kv">
+          <view v-if="!access.mallOpenEffective" class="kv">
             <text class="k">行 PV</text>
             <text class="v">{{ formatFen(item.linePvFen) }}</text>
           </view>
         </view>
       </view>
 
-      <template v-if="!settings.mallOpen">
+      <template v-if="!access.mallOpenEffective">
         <view class="card card-pad mt-12">
           <view class="kv">
             <text class="k">商品金额</text>
@@ -227,7 +227,7 @@ function onSubscribeShipped() {
         <text class="hint mt-12">本平台不支持退货退款，如有售后问题请联系客服。</text>
       </template>
       <OrderPay
-        v-if="!settings.mallOpen || order.status === 'pending_payment'"
+        v-if="!access.mallOpenEffective || order.status === 'pending_payment'"
         :order="order"
         @changed="replace"
       />

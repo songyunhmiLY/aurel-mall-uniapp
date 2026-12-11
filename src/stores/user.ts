@@ -10,6 +10,7 @@ export const useUserStore = defineStore('user', () => {
   const phone = ref('')
   const inviteCode = ref<string | null>(null)
   const member = ref(false)
+  const isSysInvite = ref(false)
   const passwordSet = ref(false)
   const mallOpenToNonMembers = ref(false)
   const authError = ref('')
@@ -23,6 +24,7 @@ export const useUserStore = defineStore('user', () => {
     phone.value = session.user.phone
     inviteCode.value = session.user.inviteCode
     member.value = session.user.member
+    isSysInvite.value = session.user.isSysInvite === true
     passwordSet.value = session.passwordSet === true
     mallOpenToNonMembers.value = session.mallOpenToNonMembers === true
     authError.value = ''
@@ -36,6 +38,7 @@ export const useUserStore = defineStore('user', () => {
     phone.value = ''
     inviteCode.value = null
     member.value = false
+    isSysInvite.value = false
     passwordSet.value = false
     mallOpenToNonMembers.value = false
   }
@@ -51,6 +54,7 @@ export const useUserStore = defineStore('user', () => {
     phone,
     inviteCode,
     member,
+    isSysInvite,
     passwordSet,
     mallOpenToNonMembers,
     avatarText,
