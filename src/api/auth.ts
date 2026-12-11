@@ -32,25 +32,17 @@ export function postMiniLogin(body: { code: string }) {
 
 /**
  * 小程序一键登录结果：
- * - ok：openid 已注册，直接登录；
- * - need_register：全新微信 + 全新手机号，填邀请码注册；
- * - need_verify：全新微信 + 已注册手机号，短信验证码证明本人后认领到该账号。
+ * - ok：openid 已注册直接登录；claimed=true 表示本次把新微信自动认领到了既有账号；
+ * - need_register：全新微信 + 全新手机号，填邀请码注册。
  */
 export type MiniLoginOutcome =
-  | { status: 'ok'; session: AuthSession }
+  | { status: 'ok'; session: AuthSession; claimed: boolean }
   | {
       status: 'need_register'
       registerTicket: string
       /** 阶段一已授权的手机号（打码展示）。 */
       phoneMasked: string
       /** 阶段一快速填入的昵称。 */
-      nickname: string | null
-    }
-  | {
-      status: 'need_verify'
-      /** 认领凭证：凭它发验证码并提交认领。 */
-      claimTicket: string
-      phoneMasked: string
       nickname: string | null
     }
 
@@ -79,24 +71,6 @@ export function postMiniRegister(body: { registerTicket: string; inviteCode: str
   }).then(readAuthSession)
 }
 
-/** 认领第一阶段：按认领凭证向该手机号发送短信验证码。 */
-export function postMiniClaimCode(body: { claimTicket: string }) {
-  return request<{ expiresInSeconds: number }>({
-    path: '/auth/mini/claim-code',
-    method: 'POST',
-    data: body,
-  })
-}
-
-/** 认领第二阶段：认领凭证 + 短信验证码，验证本人后登录既有账号。 */
-export function postMiniClaim(body: { claimTicket: string; code: string }) {
-  return request<unknown>({
-    path: '/auth/mini/claim',
-    method: 'POST',
-    data: body,
-  }).then(readAuthSession)
-}
-
 function readMiniLoginOutcome(data: unknown): MiniLoginOutcome {
   const record = asRecord(data)
   if (record?.status === 'need_register') {
@@ -109,17 +83,7 @@ function readMiniLoginOutcome(data: unknown): MiniLoginOutcome {
       nickname: typeof record.nickname === 'string' && record.nickname ? record.nickname : null,
     }
   }
-  if (record?.status === 'need_verify') {
-    const ticket = readString(record.claimTicket)
-    if (!ticket) throw new ApiError('认领凭证无效，请重新登录')
-    return {
-      status: 'need_verify',
-      claimTicket: ticket,
-      phoneMasked: readString(record.phoneMasked),
-      nickname: typeof record.nickname === 'string' && record.nickname ? record.nickname : null,
-    }
-  }
-  return { status: 'ok', session: readAuthSession(data) }
+  return { status: 'ok', session: readAuthSession(data), claimed: record?.claimed === true }
 }
 
 /** H5 短信登录两阶段结果：ok 直接拿到会话；need_profile 就地补全昵称/邀请码/密码。 */

@@ -8,9 +8,9 @@ import { closePrivacyDialog } from '@/privacy/consent'
 import { useUserStore } from '@/stores/user'
 
 /**
- * 手机号快速验证按钮（微信 open-type=getPhoneNumber）。
+ * 手机号实时验证按钮（微信 open-type=getRealtimePhoneNumber）。
  * 微信规定授权面板必须由用户点按触发，无法在登录回调后自动弹出；
- * 登录页用它做「登录后引导绑定」，我的页用它做首次绑定/换绑。
+ * 我的页用它做首次绑定/换绑，换绑时由微信发验证码证明当前持有该号码。
  */
 const props = withDefaults(
   defineProps<{
@@ -63,8 +63,8 @@ async function onGetPhoneNumber(event: PhoneAuthEvent) {
     class="btn btn-block bind-block"
     :class="user.phone ? 'btn-ghost' : 'btn-gold'"
     :disabled="busy"
-    open-type="getPhoneNumber|agreePrivacyAuthorization"
-    @getphonenumber="onGetPhoneNumber"
+    open-type="getRealtimePhoneNumber|agreePrivacyAuthorization"
+    @getrealtimephonenumber="onGetPhoneNumber"
     @agreeprivacyauthorization="onAgreePrivacy"
   >
     {{ props.label || (user.phone ? '换绑手机号' : '绑定手机号') }}
@@ -73,8 +73,8 @@ async function onGetPhoneNumber(event: PhoneAuthEvent) {
     v-else
     class="bind-link hit"
     :disabled="busy"
-    open-type="getPhoneNumber|agreePrivacyAuthorization"
-    @getphonenumber="onGetPhoneNumber"
+    open-type="getRealtimePhoneNumber|agreePrivacyAuthorization"
+    @getrealtimephonenumber="onGetPhoneNumber"
     @agreeprivacyauthorization="onAgreePrivacy"
   >
     {{ props.label || (user.phone ? '换绑' : '绑定') }}

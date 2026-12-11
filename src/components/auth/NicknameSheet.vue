@@ -2,18 +2,23 @@
 import { computed, ref, watch } from 'vue'
 
 /**
- * 昵称选择弹层（必选，不能为空）。
+ * 昵称填写弹层：登录后可跳过，或「我的」页随时修改。
  *
  * 微信在 2022 年后已废弃 getUserProfile（只会返回匿名“微信用户”），
  * 官方推荐的合规做法是「头像昵称填写能力」：input type=nickname，
- * 键盘上方会出现「使用微信昵称」一键填入条。这里把它装进底部弹层，
- * 确认按钮在昵称为空时不可用，保证不带空昵称进入登录。
+ * 键盘上方会出现「使用微信昵称」一键填入条。
+ *
+ * 不使用受控 focus：微信原生 nickname 输入与 v-model + focus 冲突会导致
+ * 键盘反复弹起，这里只负责回填草稿，聚焦交给用户点击输入框触发。
  *
  * 弹层配色与登录页（ink 深色）一致：深色面板 + 深色输入框 + 浅色文字。
  */
 const props = defineProps<{
   visible: boolean
   initial?: string
+  /** true 时显示「稍后再说」，用于登录后补全可跳过的场景。 */
+  skippable?: boolean
+  subtitle?: string
 }>()
 
 const emit = defineEmits<{
@@ -22,16 +27,12 @@ const emit = defineEmits<{
 }>()
 
 const draft = ref('')
-const inputFocus = ref(false)
 
 watch(
   () => props.visible,
   (visible) => {
     if (visible) {
       draft.value = props.initial ?? ''
-      inputFocus.value = true
-    } else {
-      inputFocus.value = false
     }
   },
 )
@@ -58,7 +59,7 @@ function onClose() {
     <view class="ns-sheet">
       <view class="ns-handle" />
       <text class="ns-title">设置昵称</text>
-      <text class="ns-sub">点击键盘上方的「使用微信昵称」可一键填入，也可以自己输入。</text>
+      <text class="ns-sub">{{ subtitle || '点击键盘上方的「使用微信昵称」可一键填入，也可以自己输入。' }}</text>
       <input
         v-model="draft"
         class="auth-input ns-input"
@@ -66,7 +67,6 @@ function onClose() {
         maxlength="32"
         placeholder="请输入昵称"
         placeholder-style="color: #8a9197"
-        :focus="inputFocus"
         confirm-type="done"
         @confirm="onConfirm"
       />
@@ -76,6 +76,7 @@ function onClose() {
         @click="onConfirm"
         >确定</view
       >
+      <text v-if="skippable" class="ns-skip hit" @click="onClose">稍后再说</text>
     </view>
   </view>
 </template>
@@ -138,5 +139,13 @@ function onClose() {
 
 .ns-confirm {
   margin-top: 16px;
+}
+
+.ns-skip {
+  display: block;
+  margin-top: 14px;
+  text-align: center;
+  color: #8a9197;
+  font-size: 13px;
 }
 </style>

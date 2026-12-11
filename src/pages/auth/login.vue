@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onLoad, onShow, onUnload } from '@dcloudio/uni-app'
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import type { AuthSession } from '@/api/auth'
 import { apiErrorMessage } from '@/api/http'
 import { acceptSession, noteAuthFailure } from '@/auth/account-session'
@@ -20,10 +20,9 @@ import { useUserStore } from '@/stores/user'
 
 // #ifdef MP-WEIXIN
 import {
-  postMiniClaim,
-  postMiniClaimCode,
   postMiniLoginWithPhone,
   postMiniRegister,
+  postProfile,
 } from '@/api/auth'
 import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import { readPhoneAuthCode, requestWechatLoginCode, type PhoneAuthEvent } from '@/platform/mp-weixin'
@@ -80,76 +79,76 @@ onUnload(() => {
     countdownTimer = null
   }
   // #endif
-  // #ifdef MP-WEIXIN
-  if (claimCountdownTimer) {
-    clearInterval(claimCountdownTimer)
-    claimCountdownTimer = null
-  }
-  // #endif
 })
 
-function finishLogin(session: AuthSession) {
+/** 后端对新用户的默认昵称兜底；命中时在登录后引导补全。 */
+const DEFAULT_NICKNAME = '微信用户'
+
+function finishLogin(session: AuthSession, claimed = false) {
   acceptSession(session)
   // 服务端注册/登录时已经建立或确认邀请关系，避免 openAfterLogin 再跳注册页。
   markInviterBound(session.user.id)
-  uni.showToast({ title: '登录成功', icon: 'none' })
+  claimedLogin.value = claimed
+  // #ifdef MP-WEIXIN
+  // 昵称不在登录前设门槛：仅当账号仍是默认昵称时，登录后引导补全。
+  // 老账号已有昵称、自动认领到既有账号的场景都不会命中，不影响换微信号登录链路。
+  if (!session.user.nickname || session.user.nickname === DEFAULT_NICKNAME) {
+    nicknameDraft.value = ''
+    nicknameSheetVisible.value = true
+    return
+  }
+  // #endif
+  completeLogin()
+}
+
+/** 昵称补全确认/跳过后的统一收尾：保存昵称并进入应用。 */
+async function onNicknameConfirm(nickname: string) {
+  nicknameSheetVisible.value = false
+  const trimmed = nickname.trim()
+  if (trimmed && trimmed !== DEFAULT_NICKNAME) {
+    try {
+      await postProfile({ nickname: trimmed })
+      user.nickname = trimmed
+    } catch {
+      uni.showToast({ title: '昵称保存失败，可在「我的」页修改', icon: 'none' })
+    }
+  }
+  completeLogin()
+}
+
+/** 用户跳过昵称补全：直接进入应用，不写资料。 */
+function onNicknameSkip() {
+  nicknameSheetVisible.value = false
+  completeLogin()
+}
+
+/** 本次登录是否为「新微信自动认领到既有账号」，决定登录成功后的提示文案。 */
+const claimedLogin = ref(false)
+
+function completeLogin() {
+  uni.showToast({
+    title: claimedLogin.value ? '该手机号已有账号，已为你登录' : '登录成功',
+    icon: 'none',
+    duration: 2500,
+  })
   openAfterLogin()
 }
 
 // #ifdef MP-WEIXIN
 const settings = useSettingsStore()
-/** 昵称：像手机号一样必选，通过底部弹层确认后才能进入一键登录。 */
+/** 登录后昵称补全层使用的草稿与可见状态（见 finishLogin）。 */
 const nicknameDraft = ref('')
 const nicknameSheetVisible = ref(false)
-const nicknameReady = computed(() => nicknameDraft.value.trim().length > 0)
-
-function openNicknameSheet() {
-  nicknameSheetVisible.value = true
-}
-
-function onNicknameConfirm(nickname: string) {
-  nicknameDraft.value = nickname
-  nicknameSheetVisible.value = false
-}
-
-/**
- * 昵称未选好时，一键登录按钮只是普通按钮：点击先弹昵称选择层，
- * 不会触发手机号授权，保证「昵称 + 手机号」都确认后才提交。
- */
-function onLoginBlockedTap() {
-  if (pending.value) return
-  openNicknameSheet()
-  uni.showToast({ title: '请先设置昵称', icon: 'none' })
-}
 
 /** 非空表示阶段一已验证通过、本页就地展开邀请码（阶段二）。 */
 const miniTicket = ref('')
 const miniPhoneMasked = ref('')
-/** 非空表示该微信是新的，但授权到的手机号已注册：本页就地用验证码认领。 */
-const claimTicket = ref('')
-const claimPhoneMasked = ref('')
-const claimSmsCode = ref('')
-const claimCountdown = ref(0)
-let claimCountdownTimer: ReturnType<typeof setInterval> | null = null
-
-function startClaimCountdown() {
-  if (claimCountdownTimer) clearInterval(claimCountdownTimer)
-  claimCountdown.value = 60
-  claimCountdownTimer = setInterval(() => {
-    claimCountdown.value -= 1
-    if (claimCountdown.value <= 0 && claimCountdownTimer) {
-      clearInterval(claimCountdownTimer)
-      claimCountdownTimer = null
-    }
-  }, 1000)
-}
 
 /**
- * 一键登录（第一阶段）：按钮 open-type=getPhoneNumber，
- * 点按后微信弹出手机号授权面板，确认后提交后端按 openid + 手机号判断：
- *   - openid 已注册 → 直接登录；
- *   - 全新微信 + 全新手机号 → 本页就地展开邀请码（注册第二阶段）；
- *   - 全新微信 + 已注册手机号 → 本页就地用短信验证码认领既有账号。
+ * 一键登录（第一阶段）：按钮 open-type=getRealtimePhoneNumber，
+ * 手机号实时验证后提交后端按 openid + 手机号判断：
+ *   - openid 已注册 → 直接登录（匹配或无感认领到既有账号，均不再发短信验证码）；
+ *   - 全新微信 + 全新手机号 → 本页就地展开邀请码（注册第二阶段）。
  * 手机号授权只调用一次；展开第二阶段后凭凭证完成，不再触发授权。
  */
 function onAgreePrivacy() {
@@ -167,12 +166,7 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
   errorText.value = ''
   try {
     const code = await requestWechatLoginCode()
-    const nickname = nicknameDraft.value.trim()
-    const outcome = await postMiniLoginWithPhone({
-      code,
-      phoneCode,
-      ...(nickname ? { nickname } : {}),
-    })
+    const outcome = await postMiniLoginWithPhone({ code, phoneCode })
     if (outcome.status === 'need_register') {
       await settings.load()
       if (settings.mallOpen) {
@@ -190,15 +184,8 @@ async function onOneTapLogin(event: PhoneAuthEvent) {
       inviteDraft.value = inviteDraft.value || readPendingInviteCode()
       return
     }
-    if (outcome.status === 'need_verify') {
-      // 全新微信 + 已注册手机号：本页就地短信验证认领，不重复授权手机号。
-      claimTicket.value = outcome.claimTicket
-      claimPhoneMasked.value = outcome.phoneMasked
-      claimSmsCode.value = ''
-      claimCountdown.value = 0
-      return
-    }
-    finishLogin(outcome.session)
+    // openid 已注册：直接登录；若是新微信自动认领到既有账号，带提示进入。
+    finishLogin(outcome.session, outcome.claimed)
   } catch (error) {
     errorText.value = noteAuthFailure(error, '登录未完成')
   } finally {
@@ -233,55 +220,6 @@ async function onMiniRegister() {
 function onMiniReset() {
   miniTicket.value = ''
   miniPhoneMasked.value = ''
-  errorText.value = ''
-}
-
-/** 认领第一阶段：号码来自凭证，前端看不到完整手机号，只负责请求发码。 */
-async function onClaimSendCode() {
-  if (pending.value || claimCountdown.value > 0 || !claimTicket.value) return
-  pending.value = true
-  errorText.value = ''
-  try {
-    await postMiniClaimCode({ claimTicket: claimTicket.value })
-    startClaimCountdown()
-    uni.showToast({ title: '验证码已发送', icon: 'none' })
-  } catch (error) {
-    errorText.value = noteAuthFailure(error, '验证码发送失败')
-  } finally {
-    pending.value = false
-  }
-}
-
-/** 认领第二阶段：短信验证码证明本人后，把当前微信绑到既有账号并登录。 */
-async function onClaimSubmit() {
-  if (pending.value || !claimTicket.value) return
-  const code = claimSmsCode.value.trim()
-  if (!/^\d{6}$/.test(code)) {
-    errorText.value = '请输入 6 位短信验证码'
-    return
-  }
-  pending.value = true
-  errorText.value = ''
-  try {
-    const session = await postMiniClaim({ claimTicket: claimTicket.value, code })
-    uni.showToast({ title: '登录成功', icon: 'none' })
-    finishLogin(session)
-  } catch (error) {
-    errorText.value = noteAuthFailure(error, '验证未完成')
-  } finally {
-    pending.value = false
-  }
-}
-
-function onClaimReset() {
-  if (claimCountdownTimer) {
-    clearInterval(claimCountdownTimer)
-    claimCountdownTimer = null
-  }
-  claimTicket.value = ''
-  claimPhoneMasked.value = ''
-  claimSmsCode.value = ''
-  claimCountdown.value = 0
   errorText.value = ''
 }
 // #endif
@@ -484,24 +422,14 @@ function onSmsReset() {
     <view class="auth-page">
       <text class="auth-brand">KANGLINK</text>
       <text class="auth-title">登录 / 注册</text>
-      <text v-if="!miniTicket && !claimTicket" class="auth-sub"
-        >微信授权手机号并确认昵称。已注册用户直接进入；新用户在本页完成注册或验证。</text
+      <text v-if="!miniTicket" class="auth-sub"
+        >微信授权手机号即可登录。已注册用户直接进入；新用户在本页完成注册。</text
       >
       <view v-if="errorText" class="notice">{{ errorText }}</view>
 
-      <!-- 第一阶段：昵称 + 一键登录 -->
-      <template v-if="!miniTicket && !claimTicket">
-        <view class="field">
-          <text class="field__label">昵称</text>
-          <view class="auth-input hit nickname-row" @click="openNicknameSheet">
-            <text class="nickname-row__text" :class="{ 'nickname-row__placeholder': !nicknameReady }">
-              {{ nicknameReady ? nicknameDraft : '点击选择昵称（必填）' }}
-            </text>
-            <text class="nickname-row__arrow">›</text>
-          </view>
-        </view>
+      <!-- 第一阶段：手机号实时验证一键登录（昵称登录后按需补全） -->
+      <template v-if="!miniTicket">
         <button
-          v-if="nicknameReady"
           class="btn btn-gold btn-block"
           :disabled="pending"
           open-type="getRealtimePhoneNumber|agreePrivacyAuthorization"
@@ -509,9 +437,6 @@ function onSmsReset() {
           @agreeprivacyauthorization="onAgreePrivacy"
         >
           {{ pending ? '登录中' : '微信一键登录' }}
-        </button>
-        <button v-else class="btn btn-gold btn-block" :disabled="pending" @click="onLoginBlockedTap">
-          微信一键登录
         </button>
         <view class="auth-skip hit" @click="onSkipLogin">暂不登录</view>
       </template>
@@ -535,39 +460,6 @@ function onSmsReset() {
             {{ pending ? '注册中' : '完成注册' }}
           </view>
           <text class="sms-register__back hit" @click="onMiniReset">返回重新授权</text>
-        </view>
-      </template>
-
-      <!-- 第二阶段·认领：全新微信 + 已注册手机号，短信验证码证明本人 -->
-      <template v-else>
-        <view class="sms-register">
-          <text class="sms-register__title">该手机号（{{ claimPhoneMasked }}）已注册</text>
-          <text class="sms-register__sub"
-            >该手机号对应已有账号。输入短信验证码确认是本人，即可用当前微信登录原有账号，无需重新注册。</text
-          >
-          <view class="field">
-            <text class="field__label">短信验证码</text>
-            <view class="sms-code-row">
-              <input
-                v-model="claimSmsCode"
-                class="auth-input sms-code-row__input"
-                maxlength="6"
-                type="number"
-                placeholder="6 位验证码"
-              />
-              <view
-                class="sms-code-row__btn hit"
-                :class="{ disabled: claimCountdown > 0 || pending }"
-                @click="onClaimSendCode"
-              >
-                {{ claimCountdown > 0 ? `${claimCountdown}s 后重发` : '获取验证码' }}
-              </view>
-            </view>
-          </view>
-          <view class="btn btn-gold btn-block hit" :class="{ disabled: pending }" @click="onClaimSubmit">
-            {{ pending ? '验证中' : '验证并登录' }}
-          </view>
-          <text class="sms-register__back hit" @click="onClaimReset">返回重新授权</text>
         </view>
       </template>
     </view>
@@ -736,7 +628,9 @@ function onSmsReset() {
     <NicknameSheet
       :visible="nicknameSheetVisible"
       :initial="nicknameDraft"
-      @close="nicknameSheetVisible = false"
+      :skippable="true"
+      subtitle="用微信昵称一键填入，或自己输入；以后也能在「我的」页修改。"
+      @close="onNicknameSkip"
       @confirm="onNicknameConfirm"
     />
     <!-- #endif -->

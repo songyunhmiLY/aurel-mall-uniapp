@@ -3,10 +3,10 @@ import { onShow } from '@dcloudio/uni-app'
 import { computed, ref } from 'vue'
 import { fetchOrderPage } from '@/api/order'
 import { postProfile } from '@/api/auth'
-import { asRecord } from '@/api/record'
 import { apiErrorMessage } from '@/api/http'
 import { fetchKyc } from '@/api/kyc'
 import { walletAccount } from '@/api/wallet'
+import NicknameSheet from '@/components/auth/NicknameSheet.vue'
 import PhoneBindButton from '@/components/auth/PhoneBindButton.vue'
 import AppFrame from '@/components/chrome/AppFrame.vue'
 import MineIcon from '@/components/mine/MineIcon.vue'
@@ -104,7 +104,7 @@ function openWallet() {
   if (ensureLogin()) openPage(routes.wallet)
 }
 
-const nicknameModalOpen = ref(false)
+const nicknameSheetVisible = ref(false)
 const nicknameDraft = ref('')
 
 async function saveNickname(nickname: string) {
@@ -118,34 +118,15 @@ async function saveNickname(nickname: string) {
   }
 }
 
-/** 点击昵称/编辑图标修改：小程序用 showModal editable；H5 用自定义输入弹窗。 */
+/** 点击昵称/编辑图标修改：两端统一用 NicknameSheet（小程序可用微信昵称一键填入）。 */
 function editNickname() {
   if (!user.token) return
-  if (isMpWeixin) {
-    uni.showModal({
-      title: '修改昵称',
-      editable: true,
-      placeholderText: '输入新昵称（最长 32 字）',
-      content: user.nickname === '微信用户' ? '' : user.nickname,
-      success: (res) => {
-        if (!res.confirm) return
-        const nickname = (asRecord(res)?.content as string | undefined)?.trim() ?? ''
-        void saveNickname(nickname)
-      },
-    })
-    return
-  }
   nicknameDraft.value = user.nickname === '微信用户' ? '' : user.nickname
-  nicknameModalOpen.value = true
+  nicknameSheetVisible.value = true
 }
 
-function confirmNickname() {
-  const nickname = nicknameDraft.value.trim()
-  nicknameModalOpen.value = false
-  if (!nickname) {
-    uni.showToast({ title: '请输入昵称', icon: 'none' })
-    return
-  }
+function onNicknameConfirm(nickname: string) {
+  nicknameSheetVisible.value = false
   void saveNickname(nickname)
 }
 </script>
@@ -255,30 +236,12 @@ function confirmNickname() {
       </view>
     </view>
     <template #overlay>
-      <!-- #ifdef H5 -->
-      <view v-if="nicknameModalOpen" class="nickname-mask" @click="nicknameModalOpen = false">
-        <view class="nickname-dialog" @click.stop>
-          <text class="nickname-dialog__title">修改昵称</text>
-          <input
-            v-model="nicknameDraft"
-            class="nickname-dialog__input"
-            maxlength="32"
-            placeholder="输入新昵称（最长 32 字）"
-            @confirm="confirmNickname"
-          />
-          <view class="nickname-dialog__actions">
-            <text
-              class="nickname-dialog__btn nickname-dialog__btn--cancel hit"
-              @click="nicknameModalOpen = false"
-            >取消</text>
-            <text
-              class="nickname-dialog__btn nickname-dialog__btn--save hit"
-              @click="confirmNickname"
-            >保存</text>
-          </view>
-        </view>
-      </view>
-      <!-- #endif -->
+      <NicknameSheet
+        :visible="nicknameSheetVisible"
+        :initial="nicknameDraft"
+        @close="nicknameSheetVisible = false"
+        @confirm="onNicknameConfirm"
+      />
     </template>
   </AppFrame>
 </template>
@@ -346,70 +309,4 @@ function confirmNickname() {
   line-height: 1;
 }
 
-/* H5 昵称修改弹窗：覆盖在页面浮层之上。 */
-.nickname-mask {
-  position: absolute;
-  inset: 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(11, 14, 19, 0.72);
-}
-
-.nickname-dialog {
-  width: 78%;
-  max-width: 340px;
-  padding: 20px;
-  border-radius: 14px;
-  background: #1f2429;
-  border: 1px solid rgba(197, 217, 214, 0.18);
-}
-
-.nickname-dialog__title {
-  display: block;
-  text-align: center;
-  font-size: 16px;
-  font-weight: 600;
-  color: #f2f5f4;
-  margin-bottom: 16px;
-}
-
-.nickname-dialog__input {
-  box-sizing: border-box;
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: rgba(197, 217, 214, 0.1);
-  border: 1px solid rgba(197, 217, 214, 0.28);
-  color: #f2f5f4;
-  font-size: 14px;
-}
-
-.nickname-dialog__actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.nickname-dialog__btn {
-  flex: 1;
-  height: 38px;
-  line-height: 38px;
-  text-align: center;
-  border-radius: 8px;
-  font-size: 14px;
-}
-
-.nickname-dialog__btn--cancel {
-  background: rgba(197, 217, 214, 0.12);
-  color: #c5d9d6;
-}
-
-.nickname-dialog__btn--save {
-  background: var(--gold, #d4af37);
-  color: #1a1e23;
-  font-weight: 600;
-}
 </style>
