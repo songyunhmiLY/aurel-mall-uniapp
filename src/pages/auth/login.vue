@@ -145,9 +145,11 @@ const miniTicket = ref('')
 const miniPhoneMasked = ref('')
 
 /**
- * 一键登录（第一阶段）：按钮 open-type=getRealtimePhoneNumber，
- * 手机号实时验证后提交后端按 openid + 手机号判断：
- *   - openid 已注册 → 直接登录（匹配或无感认领到既有账号，均不再发短信验证码）；
+ * 一键登录（第一阶段）：按钮 open-type=getPhoneNumber（手机号快速验证，
+ * 微信原生授权面板选号并同意后直接回调 code，无需等待/输入短信验证码）。
+ * 拿到 code 后提交后端按 openid + 手机号判断：
+ *   - openid 已注册 → 直接登录；
+ *   - 新微信 + 已注册手机号 → 自动认领到该手机号匹配的既有账号，不新建用户；
  *   - 全新微信 + 全新手机号 → 本页就地展开邀请码（注册第二阶段）。
  * 手机号授权只调用一次；展开第二阶段后凭凭证完成，不再触发授权。
  */
@@ -427,13 +429,13 @@ function onSmsReset() {
       >
       <view v-if="errorText" class="notice">{{ errorText }}</view>
 
-      <!-- 第一阶段：手机号实时验证一键登录（昵称登录后按需补全） -->
+      <!-- 第一阶段：手机号快速验证一键登录（昵称登录后按需补全） -->
       <template v-if="!miniTicket">
         <button
           class="btn btn-gold btn-block"
           :disabled="pending"
-          open-type="getRealtimePhoneNumber|agreePrivacyAuthorization"
-          @getrealtimephonenumber="onOneTapLogin"
+          open-type="getPhoneNumber|agreePrivacyAuthorization"
+          @getphonenumber="onOneTapLogin"
           @agreeprivacyauthorization="onAgreePrivacy"
         >
           {{ pending ? '登录中' : '微信一键登录' }}
