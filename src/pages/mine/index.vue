@@ -17,14 +17,12 @@ import { isMpWeixin } from '@/platform/mp-weixin'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useMessageStore } from '@/stores/messages'
 import { useAccessStore } from '@/stores/access'
-import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
 import { useWalletStore } from '@/stores/wallet'
 import type { OrderStatus } from '@/types/order'
 
 const access = useAccessStore()
 const user = useUserStore()
-const settings = useSettingsStore()
 const wallets = useWalletStore()
 const messages = useMessageStore()
 const counts = ref<Record<OrderStatus, number>>({
@@ -47,7 +45,7 @@ const statuses: { id: OrderStatus; label: string; icon: string }[] = [
 const apps = computed(() => {
   const list: { url: string; label: string; icon: string }[] = [
     { url: routes.addresses, label: '地址管理', icon: 'pin' },
-    settings.mallOpen
+    access.displayMallOpen
       ? { url: routes.invite, label: '邀请好友', icon: 'invite' }
       : { url: routes.paymentAccount, label: '收款设置', icon: 'bank' },
     { url: routes.notices, label: '系统通知', icon: 'bell' },
@@ -171,7 +169,7 @@ function onNicknameConfirm(nickname: string) {
       </view>
     </view>
     <view class="mine-sheet">
-      <view v-if="!settings.mallOpen" class="card asset-mini">
+      <view v-if="!access.displayMallOpen" class="card asset-mini">
         <view class="hit" @click="openWallet">
           <text class="am-lab">积分</text>
           <text class="am-num">{{ availableText('points') }}</text>
@@ -185,7 +183,7 @@ function onNicknameConfirm(nickname: string) {
           <text class="am-num">{{ availableText('consumption') }}</text>
         </view>
       </view>
-      <view v-if="!settings.mallOpen" class="entry-pair">
+      <view v-if="!access.displayMallOpen" class="entry-pair">
         <view class="entry-pair__btn hit" @click="openPage(routes.invite)">
           <text class="ep-kicker">INVITE</text>
           <text class="ep-title">邀请好友</text>

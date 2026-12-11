@@ -3,18 +3,18 @@ import { computed } from 'vue'
 import ProductArt from '@/components/visual/ProductArt.vue'
 import { formatFen, money } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
-import { useSettingsStore } from '@/stores/settings'
+import { useAccessStore } from '@/stores/access'
 import type { ProductView } from '@/types/product'
 
 const props = defineProps<{ products: ProductView[] }>()
 
-const settings = useSettingsStore()
+const access = useAccessStore()
 
 const startup = computed(() =>
-  settings.mallOpen ? [] : props.products.filter((item) => item.zone === 'startup'),
+  access.displayMallOpen ? [] : props.products.filter((item) => item.zone === 'startup'),
 )
 const feed = computed(() =>
-  settings.mallOpen ? props.products.filter((item) => item.zone !== 'startup') : props.products,
+  access.displayMallOpen ? props.products.filter((item) => item.zone !== 'startup') : props.products,
 )
 
 function openProduct(item: ProductView) {
@@ -67,7 +67,7 @@ function openMall() {
             <text class="price t-16"
               ><text class="yen">¥</text>{{ money(item.priceFen / 100) }}</text
             >
-            <text v-if="item.zone === 'mall' && !settings.mallOpen" class="pv-badge"
+            <text v-if="item.zone === 'mall' && !access.displayMallOpen" class="pv-badge"
               >PV {{ formatFen(item.pvFen ?? 0) }}</text
             >
             <text v-else-if="item.zone === 'startup'" class="pt-tag">成为会员</text>

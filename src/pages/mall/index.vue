@@ -8,11 +8,9 @@ import ProductArt from '@/components/visual/ProductArt.vue'
 import { money } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useAccessStore } from '@/stores/access'
-import { useSettingsStore } from '@/stores/settings'
 import type { ProductView } from '@/types/product'
 
 const access = useAccessStore()
-const settings = useSettingsStore()
 const products = ref<ProductView[]>([])
 const category = ref('全部')
 const keyword = ref('')
@@ -27,14 +25,14 @@ const categories = computed(() => {
 })
 
 const startupCount = computed(() =>
-  settings.mallOpen ? 0 : products.value.filter((item) => item.zone === 'startup').length,
+  access.displayMallOpen ? 0 : products.value.filter((item) => item.zone === 'startup').length,
 )
 
 const visible = computed(() => {
   const text = keyword.value.trim().toLowerCase()
   const picked = category.value
   return products.value.filter((item) => {
-    if (settings.mallOpen && item.zone === 'startup') return false
+    if (access.displayMallOpen && item.zone === 'startup') return false
     // 分类只筛会员商城商品。甄选专区商品没有分类，选了分类也留在列表里。
     if (picked !== '全部' && item.zone === 'mall' && item.categoryName !== picked) return false
     if (!text) return true
@@ -139,12 +137,12 @@ function clearSearch() {
               <text class="price t-16"
                 ><text class="yen">¥</text>{{ money(fenToYuan(item.priceFen)) }}</text
               >
-              <text v-if="item.zone === 'mall' && !settings.mallOpen" class="pv-badge"
+              <text v-if="item.zone === 'mall' && !access.displayMallOpen" class="pv-badge"
                 >PV {{ pvText(item.pvFen) }}</text
               >
               <text v-else-if="item.zone === 'startup'" class="pt-tag">成为会员</text>
             </view>
-            <text v-if="item.zone === 'mall' && !access.canBuyMall" class="pt-lock"
+            <text v-if="item.zone === 'mall' && !access.displayCanBuyMall" class="pt-lock"
               >仅会员可下单</text
             >
           </view>

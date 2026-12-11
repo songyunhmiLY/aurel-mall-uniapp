@@ -12,12 +12,10 @@ import { fitRichImages } from '@/demo/rich-html'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
 import { useAccessStore } from '@/stores/access'
-import { useSettingsStore } from '@/stores/settings'
 import type { ProductView, ProductZone } from '@/types/product'
 
 const access = useAccessStore()
 const cart = useCartStore()
-const settings = useSettingsStore()
 const zone = ref<ProductZone>('mall')
 const qty = ref(1)
 const product = ref<ProductView | null>(null)
@@ -27,7 +25,7 @@ const errorText = ref('')
 const galleryIndex = ref(0)
 
 const isMall = computed(() => (product.value?.zone ?? zone.value) === 'mall')
-const canBuy = computed(() => !isMall.value || access.canBuyMall)
+const canBuy = computed(() => !isMall.value || access.displayCanBuyMall)
 const payableFen = computed(() =>
   product.value ? (product.value.priceFen + product.value.freightFen) * qty.value : 0,
 )
@@ -169,12 +167,12 @@ function joinMember() {
           <text class="price t-24"
             ><text class="yen">¥</text>{{ formatFen(product.priceFen) }}</text
           >
-          <text v-if="isMall && !settings.mallOpen" class="pv-badge"
+          <text v-if="isMall && !access.displayMallOpen" class="pv-badge"
             >PV {{ pvText(product.pvFen) }}</text
           >
           <text v-else-if="!isMall" class="pv-badge">固定单价</text>
         </view>
-        <text v-if="isMall && !access.canBuyMall" class="hint mt-8"
+        <text v-if="isMall && !access.displayCanBuyMall" class="hint mt-8"
           >会员商城商品仅会员可下单。甄选专区商品注册用户即可下单。</text
         >
         <text v-if="!isMall" class="hint mt-8"

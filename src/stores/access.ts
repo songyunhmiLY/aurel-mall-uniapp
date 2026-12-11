@@ -11,12 +11,16 @@ export const useAccessStore = defineStore('access', () => {
   const canBuyMall = computed(
     () => isMember.value || settings.mallOpen || user.mallOpenToNonMembers,
   )
+  const displayMallOpen = computed(() => !loggedIn.value || settings.mallOpen)
+  const displayCanBuyMall = computed(() => !loggedIn.value || canBuyMall.value)
   const profile = computed(() => ({ name: user.nickname }))
 
   return {
     loggedIn,
     isMember,
     canBuyMall,
+    displayMallOpen,
+    displayCanBuyMall,
     profile,
   }
 })

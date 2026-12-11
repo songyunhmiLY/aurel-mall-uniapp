@@ -6,15 +6,13 @@ import { money, yuan } from '@/demo/format'
 import { openPage, routes, withQuery } from '@/navigation/routes'
 import { useCartStore } from '@/stores/cart'
 import { useAccessStore } from '@/stores/access'
-import { useSettingsStore } from '@/stores/settings'
 
 const access = useAccessStore()
 const cart = useCartStore()
-const settings = useSettingsStore()
 
 function checkout() {
   if (!cart.selected.length) return
-  if (!access.canBuyMall) {
+  if (!access.displayCanBuyMall) {
     uni.showToast({ title: '该产品只有会员才能下单', icon: 'none' })
     return
   }
@@ -45,7 +43,7 @@ function checkout() {
           <text class="pr-name">{{ item.name }}</text>
           <view class="price-pv mt-8">
             <text class="price t-16"><text class="yen">¥</text>{{ money(item.price || 0) }}</text>
-            <text v-if="!settings.mallOpen" class="pv-badge">PV {{ money(item.pv || 0) }}</text>
+            <text v-if="!access.displayMallOpen" class="pv-badge">PV {{ money(item.pv || 0) }}</text>
           </view>
           <view class="pr-foot">
             <QtyStepper :qty="item.quantity" @change="cart.changeQty(item.id, $event)" />
@@ -61,7 +59,7 @@ function checkout() {
       <view class="bottom-bar">
         <view class="bb-price">
           <view class="lab"
-            >已选 {{ cart.selected.length }} 件<text v-if="!settings.mallOpen">
+            >已选 {{ cart.selected.length }} 件<text v-if="!access.displayMallOpen">
               · 合计 PV {{ money(cart.selectedPv) }}</text
             ></view
           >
