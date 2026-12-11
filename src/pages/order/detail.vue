@@ -14,9 +14,12 @@ import {
   shippedSubscribeEvents,
 } from '@/platform/subscribe-message'
 import { useSettingsStore } from '@/stores/settings'
+import { useWalletStore } from '@/stores/wallet'
 import type { OrderView } from '@/types/order'
+import type { WalletType } from '@/types/wallet'
 
 const settings = useSettingsStore()
+const wallets = useWalletStore()
 const orderId = ref('')
 const order = ref<OrderView | null>(null)
 const loaded = ref(false)
@@ -29,6 +32,7 @@ onLoad((query) => {
 
 onShow(() => {
   prepareSubscribeTemplates()
+  void wallets.load()
   void load()
 })
 
@@ -75,6 +79,16 @@ function statusText(current: OrderView): string {
     return `${label} ${yuanFen(current.goodsTotalFen)}`
   }
   return label
+}
+
+/** 标题里的钱包余额取当前可用额，未加载出来时按 0 展示。 */
+function walletBalanceText(type: WalletType): string {
+  return yuanFen(wallets.balances?.[type]?.availableFen ?? '0')
+}
+
+/** 分摊为 0 就是本次订单未用到这个钱包。 */
+function splitValueText(amountFen: number): string {
+  return amountFen > 0 ? yuanFen(amountFen) : '不参与'
 }
 
 /** 已支付未发货时可以单独订阅一次发货通知。微信只允许在点击里授权。 */
@@ -194,16 +208,16 @@ function onSubscribeShipped() {
             <text class="v">{{ formatFen(order.pvFen) }}</text>
           </view>
           <view class="kv">
-            <text class="k">积分</text>
-            <text class="v">{{ yuanFen(order.pointsFen) }}</text>
+            <text class="k">积分（{{ walletBalanceText('points') }}）</text>
+            <text class="v">{{ splitValueText(order.pointsFen) }}</text>
           </view>
           <view class="kv">
-            <text class="k">可提现</text>
-            <text class="v">{{ yuanFen(order.withdrawableFen) }}</text>
+            <text class="k">可提现（{{ walletBalanceText('withdrawable') }}）</text>
+            <text class="v">{{ splitValueText(order.withdrawableFen) }}</text>
           </view>
           <view class="kv">
-            <text class="k">消费</text>
-            <text class="v">{{ yuanFen(order.consumptionFen) }}</text>
+            <text class="k">消费（{{ walletBalanceText('consumption') }}）</text>
+            <text class="v">{{ splitValueText(order.consumptionFen) }}</text>
           </view>
           <view class="kv">
             <text class="k">微信</text>
